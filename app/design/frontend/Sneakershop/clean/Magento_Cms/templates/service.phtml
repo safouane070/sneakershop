@@ -1,0 +1,78 @@
+<?php
+/**
+ * Service pages (shipping, returns, FAQ, about, privacy, terms): one template, a side list to move between them.
+ * Placed by a CMS page: {{block class="Magento\Framework\View\Element\Template" template="Magento_Cms::service.phtml" page="verzending"}}
+ */
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$pages = [
+    'verzending' => [__('Verzending'), [
+        __('Elke bestelling verzenden we gratis met PostNL, in een doos zonder reclame erop.'),
+        __('Bestel je voor 22:00, dan gaat je pakket dezelfde avond de deur uit en heb je het de volgende dag. Op zondag bezorgen we niet.'),
+        __('Zodra je pakket onderweg is, krijg je een e-mail met een volgcode.'),
+        __('We verzenden naar Nederland en België. Naar België ben je een dag langer onderweg.'),
+    ]],
+    'retourneren' => [__('Retourneren'), [
+        __('Je hebt 30 dagen bedenktijd, vanaf de dag dat je pakket binnenkomt.'),
+        __('Stuur de schoenen ongedragen terug in de originele doos. Thuis passen mag gewoon.'),
+        __('Meld je retour aan via je account of per e-mail, dan krijg je een gratis retourlabel.'),
+        __('Zodra het paar bij ons binnen is, krijg je je geld binnen 5 werkdagen terug.'),
+    ]],
+    'veelgestelde-vragen' => [__('Veelgestelde vragen'), [
+        [__('Welke maat moet ik nemen?'), __('Op elke productpagina staan een maattabel en een pasvormadvies. Twijfel je tussen twee maten, kies dan de grootste.')],
+        [__('Kan ik ruilen voor een andere maat?'), __('Ja. Stuur het paar terug en bestel meteen de nieuwe maat, dan heb je hem het snelst.')],
+        [__('Hoe betaal ik?'), __('Op dit moment per bankoverschrijving. We verzenden zodra je betaling binnen is.')],
+        [__('Hoe lang duurt de levering?'), __('Voor 22:00 besteld, de volgende dag in huis. Op zondag bezorgen we niet.')],
+        [__('Hoe neem ik contact op?'), __('Mail naar service@sneakershop.nl. We antwoorden van maandag tot zaterdag binnen een werkdag.')],
+    ]],
+    'over-ons' => [__('Over ons'), [
+        __('Sneakershop is een kleine winkel met een korte lijst: een paar modellen per merk, in kleuren die je niet overal ziet.'),
+        __('We kiezen elk paar zelf uit en houden de collectie klein, zodat je niet door honderden bijna dezelfde schoenen hoeft te scrollen.'),
+        __('Vragen over een paar of over je maat? Mail ons, we lezen alles zelf.'),
+    ]],
+    'privacy' => [__('Privacy'), [
+        __('We gebruiken je gegevens alleen om je bestelling te verwerken en te bezorgen.'),
+        __('We verkopen je gegevens niet en delen ze alleen met de vervoerder die je pakket brengt.'),
+        __('We gebruiken alleen de cookies die de winkel nodig heeft, zoals voor je winkelwagen en je taal.'),
+        __('Wil je weten welke gegevens we van je hebben, of wil je ze laten verwijderen? Mail ons.'),
+    ]],
+    'voorwaarden' => [__('Voorwaarden'), [
+        __('Alle prijzen zijn in euro en inclusief btw.'),
+        __('De koop is rond zodra je de bevestigingsmail van je bestelling hebt gekregen.'),
+        __('Je hebt 30 dagen bedenktijd; op de pagina Retourneren lees je hoe dat werkt.'),
+        __('Op alle schoenen zit de wettelijke garantie. Gaat er iets mis door een fabrieksfout, dan lossen we het op.'),
+    ]],
+];
+$current = (string)$block->getData('page');
+if (!isset($pages[$current])) {
+    return;
+}
+[$title, $body] = $pages[$current];
+?>
+<div class="ss-service">
+    <nav class="ss-service__nav" aria-label="<?= $escaper->escapeHtmlAttr(__('Klantenservice')) ?>">
+        <p class="ss-small ss-muted"><?= $escaper->escapeHtml(__('Klantenservice')) ?></p>
+        <ul>
+            <?php foreach ($pages as $key => [$label]): ?>
+                <li><a href="<?= $escaper->escapeUrl($block->getUrl('', ['_direct' => $key])) ?>" <?= $key === $current ? 'aria-current="page"' : '' ?>><?= $escaper->escapeHtml($label) ?></a></li>
+            <?php endforeach; ?>
+        </ul>
+    </nav>
+    <article class="ss-service__body">
+        <h1 class="ss-service__title"><?= $escaper->escapeHtml($title) ?></h1>
+        <?php foreach ($body as $part): ?>
+            <?php if (is_array($part)): ?>
+                <details class="ss-faq">
+                    <summary><?= $escaper->escapeHtml($part[0]) ?></summary>
+                    <p><?= $escaper->escapeHtml($part[1]) ?></p>
+                </details>
+            <?php else: ?>
+                <p><?= $escaper->escapeHtml($part) ?></p>
+            <?php endif; ?>
+        <?php endforeach; ?>
+        <p class="ss-service__contact"><?= $escaper->escapeHtml(__('Nog een vraag?')) ?> <a class="ss-link" href="mailto:service@sneakershop.nl">service@sneakershop.nl</a></p>
+    </article>
+</div>

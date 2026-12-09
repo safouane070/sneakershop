@@ -1,0 +1,38 @@
+<?php
+/**
+ * The test payment page: the order and its amount, and the four things a real payment can do.
+ * Says plainly that it is a test; asks for no card or bank details.
+ */
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Sneakershop\TestPay\ViewModel\Pay $pay */
+$pay = $block->getData('pay');
+$order = $pay->order();
+$outcomes = [
+    'paid' => [__('Betaald'), __('De betaling lukt: je gaat naar de bedankpagina.')],
+    'failed' => [__('Mislukt'), __('De bank weigert: je bestelling vervalt en je winkelwagen komt terug.')],
+    'canceled' => [__('Geannuleerd'), __('Je breekt de betaling zelf af.')],
+    'unavailable' => [__('Niet bereikbaar'), __('De betaalservice ligt er even uit: probeer het later opnieuw.')],
+];
+?>
+<section class="ss-testpay" aria-labelledby="ss-testpay-title">
+    <p class="ss-testpay__flag"><?= $escaper->escapeHtml(__('Testomgeving: er wordt niets afgeschreven')) ?></p>
+    <h1 id="ss-testpay-title" class="ss-testpay__title"><?= $escaper->escapeHtml(__('Testbetaling')) ?></h1>
+    <dl class="ss-testpay__order">
+        <div><dt><?= $escaper->escapeHtml(__('Bestelling')) ?></dt><dd>#<?= $escaper->escapeHtml($order->getIncrementId()) ?></dd></div>
+        <div><dt><?= $escaper->escapeHtml(__('Bedrag')) ?></dt><dd><?= $escaper->escapeHtml($order->formatPriceTxt($order->getGrandTotal())) ?></dd></div>
+    </dl>
+    <form class="ss-testpay__choices" method="post" action="<?= $escaper->escapeUrl($block->getUrl('sstestpay/pay/result')) ?>">
+        <?= $block->getBlockHtml('formkey') ?>
+        <p class="ss-testpay__ask"><?= $escaper->escapeHtml(__('Wat doet de betaling?')) ?></p>
+        <?php foreach ($outcomes as $value => [$label, $hint]): ?>
+            <button type="submit" name="outcome" value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                    class="ss-testpay__choice<?= $value === 'paid' ? ' is-primary' : '' ?>">
+                <span class="ss-testpay__label"><?= $escaper->escapeHtml($label) ?></span>
+                <span class="ss-testpay__hint"><?= $escaper->escapeHtml($hint) ?></span>
+            </button>
+        <?php endforeach; ?>
+    </form>
+</section>

@@ -1,0 +1,57 @@
+<?php
+/**
+ * Posting for the product cards' quick add (Magento_Catalog::product/list/quick-add.phtml), one delegated
+ * listener for every card on the page. Same landing as "In winkelwagen" on the product page: the drawer opens.
+ */
+/** @var \Hyva\Theme\ViewModel\HyvaCsp $hyvaCsp */
+?>
+<script>
+    (() => {
+        const setOpen = (form, on) => {
+            form.classList.toggle('is-open', on);
+            form.querySelector('.ss-quick__open').setAttribute('aria-expanded', on);
+            form.querySelectorAll('.ss-quick__size').forEach((b) => { b.tabIndex = on ? 0 : -1; });
+        };
+        document.addEventListener('click', (e) => {
+            const open = e.target.closest('.ss-quick__open');
+            document.querySelectorAll('.ss-quick.is-open').forEach((f) => { if (!f.contains(e.target)) setOpen(f, false); });
+            if (!open) return;
+            const form = open.closest('.ss-quick');
+            setOpen(form, !form.classList.contains('is-open'));
+            form.classList.contains('is-open') && form.querySelector('.ss-quick__size').focus();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            document.querySelectorAll('.ss-quick.is-open').forEach((f) => { setOpen(f, false); f.querySelector('.ss-quick__open').focus(); });
+        });
+        document.addEventListener('submit', async (e) => {
+            const form = e.target.closest && e.target.closest('.ss-quick');
+            if (!form) return;
+            e.preventDefault();
+            const btn = e.submitter;
+            form.elements.form_key.value = hyva.getFormKey();
+            const body = new FormData(form, btn);
+            btn.disabled = true;
+            try {
+                const res = await fetch(form.action, { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || data.backUrl) { window.location.href = data.backUrl || form.dataset.url; return; }
+                window.addEventListener('private-content-loaded', (ev) => {
+                    setOpen(form, false);
+                    btn.classList.add('is-added');
+                    setTimeout(() => btn.classList.remove('is-added'), 1600);
+                    window.dispatchEvent(new CustomEvent('toggle-cart', { detail: { isOpen: true, added: true } }));
+                    // the drawer is the confirmation: drop Magento's "added" bar, keep any warning
+                    const msgs = ev.detail?.data?.messages?.messages || [];
+                    if (msgs.length && msgs.every((m) => m.type === 'success')) window.dispatchEvent(new CustomEvent('clear-messages'));
+                }, { once: true });
+                window.dispatchEvent(new CustomEvent('reload-customer-section-data'));
+            } catch (err) {
+                window.location.href = form.dataset.url; // the product page still works
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    })();
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>

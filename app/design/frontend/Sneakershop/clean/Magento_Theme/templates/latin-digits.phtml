@@ -1,0 +1,21 @@
+<?php
+/**
+ * Prices that Alpine formats in the browser (size and colour changes) use Western digits too, like the server's
+ * (Sneakershop\Rtl\Plugin\LatinDigits): Intl writes Arabic-Indic digits for ar-SA otherwise.
+ */
+declare(strict_types=1);
+
+/** @var \Hyva\Theme\ViewModel\HyvaCsp $hyvaCsp */
+?>
+<script>
+    (() => {
+        const latin = () => {
+            const f = window.hyva && hyva.formatPrice;
+            if (!f || f.latin) return;
+            hyva.formatPrice = Object.assign((v, s, o = {}) => f(v, s, Object.assign({ numberingSystem: 'latn' }, o)), { latin: true });
+        };
+        latin();
+        document.addEventListener('DOMContentLoaded', latin); // before Alpine starts, if hyva comes later in the page
+    })();
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>

@@ -1,0 +1,77 @@
+<?php
+/**
+ * Minimal product card: photo on stone, name, colour, price. No borders, shadows or buttons.
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\Model\ViewModelRegistry;
+use Hyva\Theme\ViewModel\BlockJsDependencies;
+use Hyva\Theme\ViewModel\ProductListItem;
+use Magento\Catalog\Helper\Output as CatalogOutputHelper;
+use Magento\Framework\Escaper;
+
+// phpcs:disable Magento2.Templates.ThisInTemplate.FoundHelper
+
+/** @var \Magento\Catalog\Block\Product\AbstractProduct $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+
+/** @var \Magento\Catalog\Model\Product $product */
+if (!($product = $block->getData('product'))) {
+    return;
+}
+$productListItem = $viewModels->require(ProductListItem::class);
+$viewModels->require(BlockJsDependencies::class)
+    ->setBlockTemplateDependency($block, 'Magento_Catalog::product/list/js/price-box.phtml');
+
+$productName = $this->helper(CatalogOutputHelper::class)->productAttribute($product, $product->getName(), 'name');
+$priceInfo = $product->getPriceInfo();
+$isSale = $priceInfo->getPrice('final_price')->getAmount()->getValue()
+    < $priceInfo->getPrice('regular_price')->getAmount()->getValue() - 0.001;
+$colorway = (string)$product->getData('colorway');
+$brand = (string)$product->getData('sneaker_brand');
+// Second photo (role swatch_image, set by the seed) fades in on hover.
+$alt = (string)$product->getData('swatch_image');
+$altUrl = $alt && $alt !== 'no_selection' ? $block->getImage($product, 'category_page_grid_alt')->getImageUrl() : '';
+?>
+<div class="ss-cardwrap">
+<a href="<?= $escaper->escapeUrl($product->getProductUrl()) ?>"
+   class="ss-card group item product product-item">
+    <div class="ss-card__media" data-brand="<?= $escaper->escapeHtmlAttr($brand) ?>">
+        <?php if ($isSale): ?>
+            <span class="ss-tag"><?= $escaper->escapeHtml(__('Sale')) ?></span>
+        <?php endif; ?>
+        <?php if ($image = $block->getImage($product, $block->getData('image_display_area') ?: 'category_page_grid')): ?>
+            <?= $image->setTemplate('Magento_Catalog::product/list/image.phtml')
+                ->setData('custom_attributes', ['loading' => 'lazy'])
+                ->setProductId($product->getId())
+                ->toHtml() ?>
+        <?php endif; ?>
+        <?php if ($altUrl): ?>
+            <img class="ss-card__alt" src="<?= $escaper->escapeUrl($altUrl) ?>" alt="" aria-hidden="true"
+                 width="640" height="800" loading="lazy" decoding="async">
+        <?php endif; ?>
+    </div>
+    <div class="mt-4 flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+        <div class="min-w-0">
+            <h3 class="font-medium leading-snug"><?= /* @noEscape */ $productName ?></h3>
+            <?php if ($brand || $colorway): ?>
+                <?php $meta = implode(' · ', array_filter([$brand, $colorway])); ?>
+                <p class="ss-card__meta mt-0.5 text-sm text-ink-muted" title="<?= $escaper->escapeHtmlAttr($meta) ?>"><?= $escaper->escapeHtml($meta) ?></p>
+            <?php endif; ?>
+            <?php // stars only once someone has reviewed the pair; an empty row of stars says nothing
+            $reviewsVm = $viewModels->require(\Sneakershop\Catalog\ViewModel\Reviews::class); ?>
+            <?php if ($reviews = $reviewsVm->summary($product)): ?>
+                <p class="ss-card__rating"><span aria-hidden="true">★</span> <?= $escaper->escapeHtml($reviewsVm->number($reviews['stars'])) ?>
+                    <span class="text-ink-muted">(<?= (int)$reviews['count'] ?>)</span>
+                    <span class="sr-only"><?= $escaper->escapeHtml(__('%1 van 5', $reviewsVm->number($reviews['stars']))) ?></span></p>
+            <?php endif; ?>
+        </div>
+        <div class="ss-card__price shrink-0 sm:text-right" x-data="initPriceBox()" x-defer="intersect"
+             @update-prices-<?= (int)$product->getId() ?>.window="updatePrice($event.detail);">
+            <?= /* @noEscape */ $productListItem->getProductPriceHtml($product) ?>
+        </div>
+    </div>
+</a>
+<?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)->setTemplate('Magento_Catalog::product/list/quick-add.phtml')->setData('product', $product)->toHtml() ?>
+</div>

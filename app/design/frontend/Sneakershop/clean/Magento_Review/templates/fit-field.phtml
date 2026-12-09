@@ -1,0 +1,20 @@
+<?php
+/**
+ * The one question a shoe review must answer: how does it fit? Saved by Sneakershop\Catalog\Observer\SaveFit.
+ */
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<fieldset class="mt-4 mb-3">
+    <legend class="text-md"><?= $escaper->escapeHtml(__('Hoe valt hij?')) ?></legend>
+    <div class="mt-2 flex flex-wrap gap-2">
+        <?php foreach (\Sneakershop\Catalog\ViewModel\Reviews::FIT as $value => $label): ?>
+            <label class="ss-chip">
+                <input type="radio" name="fit" value="<?= (int)$value ?>" required>
+                <span><?= $escaper->escapeHtml(__($label)) ?></span>
+            </label>
+        <?php endforeach; ?>
+    </div>
+</fieldset>

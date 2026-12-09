@@ -1,0 +1,26 @@
+<?php
+/**
+ * Active filters as chips: tap one to drop it, or clear them all.
+ */
+declare(strict_types=1);
+
+/** @var \Magento\LayeredNavigation\Block\Navigation\State $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$filters = $block->getActiveFilters();
+if (empty($filters)) {
+    return;
+}
+?>
+<div class="ss-chipsbar" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Active filtering')) ?>">
+    <?php foreach ($filters as $filter): $name = (string)$filter->getName(); $label = $block->stripTags((string)$filter->getLabel()); ?>
+        <a class="ss-fchip" href="<?= $escaper->escapeUrl($filter->getRemoveUrl()) ?>" rel="nofollow"
+           aria-label="<?= $escaper->escapeHtmlAttr(__('Remove active %1 filter: %2', __($name), $label)) ?>">
+            <span class="ss-fchip__name"><?= $escaper->escapeHtml(__($name)) ?>:</span> <?= $escaper->escapeHtml($label) ?>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </a>
+    <?php endforeach; ?>
+    <?php if (count($filters) > 1): ?>
+        <a class="ss-link ss-chipsbar__clear" href="<?= $escaper->escapeUrl($block->getClearUrl()) ?>"><?= $escaper->escapeHtml(__('Clear All')) ?></a>
+    <?php endif; ?>
+</div>

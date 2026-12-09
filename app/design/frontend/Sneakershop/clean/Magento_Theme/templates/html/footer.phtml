@@ -1,0 +1,59 @@
+<?php
+/**
+ * Footer: one row of quiet tiles (promise, shop, service, contact), then the name in ink with one way back into the shop.
+ */
+declare(strict_types=1);
+
+use Sneakershop\Catalog\ViewModel\ShopLinks as C;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$cat = $viewModels->require(C::class); // links in this store's language
+$url = fn(string $path) => $escaper->escapeUrl($cat->page($path));
+$shop = [[__('Heren'), $cat->url(C::HEREN)], [__('Dames'), $cat->url(C::DAMES)], [__('Kids'), $cat->url(C::KIDS)], [__('Running'), $cat->url(C::RUNNING)], [__('Lifestyle'), $cat->url(C::LIFESTYLE)], [__('Sale'), $cat->url(C::SALE)]];
+$service = [[__('Verzending'), 'verzending'], [__('Retourneren'), 'retourneren'], [__('Veelgestelde vragen'), 'veelgestelde-vragen'], [__('Over ons'), 'over-ons'], [__('Mijn account'), 'customer/account']];
+?>
+<div class="ss-board" data-reveal>
+    <div class="ss-tile-f ss-tile-f--statement">
+        <p class="ss-footer-lead"><?= $escaper->escapeHtml(__('Runners, klassiekers en archiefmodellen van ASICS, New Balance, adidas en meer.')) ?></p>
+        <form class="ss-news" action="<?= $escaper->escapeUrl($block->getUrl('newsletter/subscriber/new')) ?>" method="post">
+            <?= $block->getBlockHtml('formkey') ?>
+            <label class="ss-small" for="ss-news-email"><?= $escaper->escapeHtml(__('Eén mail per maand met de nieuwe paren.')) ?></label>
+            <div class="ss-news__row">
+                <input id="ss-news-email" class="ss-news__input" type="email" name="email" required autocomplete="email" placeholder="<?= $escaper->escapeHtmlAttr(__('Je e-mailadres')) ?>">
+                <button class="ss-btn" type="submit"><?= $escaper->escapeHtml(__('Aanmelden')) ?></button>
+            </div>
+        </form>
+        <p class="ss-small ss-muted ss-legal">© <?= (int)date('Y') ?> Sneakershop
+            · <a class="ss-link" href="<?= $url('privacy') ?>"><?= $escaper->escapeHtml(__('Privacy')) ?></a>
+            · <a class="ss-link" href="<?= $url('voorwaarden') ?>"><?= $escaper->escapeHtml(__('Voorwaarden')) ?></a></p>
+    </div>
+    <nav class="ss-tile-f ss-tile-f--nav" aria-label="<?= $escaper->escapeHtmlAttr(__('Shop')) ?>">
+        <p class="ss-small ss-muted"><?= $escaper->escapeHtml(__('Shop')) ?></p>
+        <ul class="space-y-1">
+            <?php foreach ($shop as [$label, $href]): ?>
+                <li><a class="ss-link" href="<?= $escaper->escapeUrl($href) ?>"><?= $escaper->escapeHtml($label) ?></a></li>
+            <?php endforeach; ?>
+        </ul>
+    </nav>
+    <nav class="ss-tile-f ss-tile-f--service" aria-label="<?= $escaper->escapeHtmlAttr(__('Service')) ?>">
+        <p class="ss-small ss-muted"><?= $escaper->escapeHtml(__('Service')) ?></p>
+        <ul class="space-y-1">
+            <?php foreach ($service as [$label, $path]): ?>
+                <li><a class="ss-link" href="<?= $url($path) ?>"><?= $escaper->escapeHtml($label) ?></a></li>
+            <?php endforeach; ?>
+        </ul>
+    </nav>
+    <div class="ss-tile-f ss-tile-f--mail">
+        <p class="ss-small ss-muted"><?= $escaper->escapeHtml(__('Klantenservice')) ?></p>
+        <p><?= $escaper->escapeHtml(__('Maandag tot zaterdag, 9:00 tot 18:00')) ?></p>
+        <a class="ss-link mt-auto" href="mailto:service@sneakershop.nl">service@sneakershop.nl</a>
+    </div>
+    <div class="ss-tile-f ss-tile-f--mark">
+        <a class="ss-mark-word" href="<?= $escaper->escapeUrl($block->getUrl('')) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Sneakershop, naar de homepage')) ?>"><span aria-hidden="true">Sneakershop</span></a>
+        <a class="ss-mark-cta" href="<?= $escaper->escapeUrl($block->getUrl('')) ?>#shop-by-size">
+            <?= $escaper->escapeHtml(__('Vind jouw paar')) ?>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+    </div>
+</div>

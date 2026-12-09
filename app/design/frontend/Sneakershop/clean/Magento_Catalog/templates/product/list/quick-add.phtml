@@ -1,0 +1,40 @@
+<?php
+/**
+ * Quick add on a product card: the sizes in stock as buttons over the photo (hover on desktop, the + on touch
+ * and keyboard). A sibling of the card's link, never inside it. Posting is done by Magento_Theme::quick-add.phtml.
+ */
+declare(strict_types=1);
+
+use Sneakershop\Catalog\ViewModel\ProductCard;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Hyva\Theme\Model\ViewModelRegistry $viewModels */
+
+$product = $block->getData('product');
+[$attributeId, $sizes] = $viewModels->require(ProductCard::class)->sizeOptions($product);
+if (!$attributeId || !$sizes) {
+    return;
+}
+$name = (string)$product->getName();
+?>
+<form class="ss-quick" method="post" action="<?= $escaper->escapeUrl($block->getUrl('checkout/cart/add')) ?>"
+      data-url="<?= $escaper->escapeUrl($product->getProductUrl()) ?>">
+    <input type="hidden" name="product" value="<?= (int)$product->getId() ?>">
+    <input type="hidden" name="qty" value="1">
+    <input type="hidden" name="form_key" value="">
+    <div class="ss-quick__panel" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Kies je maat voor %1', $name)) ?>">
+        <span class="ss-quick__label" aria-hidden="true"><?= $escaper->escapeHtml(__('Snel toevoegen')) ?></span>
+        <span class="ss-quick__sizes">
+            <?php foreach (array_slice($sizes, 0, 10, true) as $optionId => $label): ?>
+                <button type="submit" class="ss-quick__size" tabindex="-1"
+                        name="super_attribute[<?= (int)$attributeId ?>]" value="<?= (int)$optionId ?>"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Maat %1 in winkelwagen', $label)) ?>"><?= $escaper->escapeHtml($label) ?></button>
+            <?php endforeach; ?>
+        </span>
+    </div>
+    <button type="button" class="ss-quick__open" aria-expanded="false"
+            aria-label="<?= $escaper->escapeHtmlAttr(__('Snel toevoegen: %1', $name)) ?>">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+</form>

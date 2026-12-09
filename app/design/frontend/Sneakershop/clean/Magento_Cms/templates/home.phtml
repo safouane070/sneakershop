@@ -1,0 +1,489 @@
+<?php
+/**
+ * Homepage: a product-led shop front.
+ * Hero (one pair at a time, each on its own colour), new arrivals, one pair from every side, categories,
+ * shop by size (live filter on real child stock) and one photograph. The service promises live in the ticker.
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\Model\ViewModelRegistry;
+use Hyva\Theme\ViewModel\HyvaCsp;
+use Hyva\Theme\ViewModel\ProductList;
+use Magento\Catalog\Helper\Image as ImageHelper;
+use Magento\Catalog\Model\Product\Visibility;
+use Magento\Framework\Escaper;
+use Sneakershop\Catalog\ViewModel\ShopLinks as C;
+use Sneakershop\Catalog\ViewModel\ProductCard;
+
+// phpcs:disable Magento2.Templates.ThisInTemplate.FoundHelper
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+/** @var HyvaCsp $hyvaCsp */
+
+$imageHelper = $this->helper(ImageHelper::class);
+$money = $this->helper(\Magento\Framework\Pricing\Helper\Data::class);
+$euro = fn(float $v): string => (string)$money->currency($v, true, false);
+$sizes = ['39', '40', '41', '42', '43', '44', '45', '46'];
+
+$productCard = $viewModels->require(ProductCard::class);
+$toPair = function ($p) use ($imageHelper, $euro, $productCard): array {
+    $final = (float)$p->getPriceInfo()->getPrice('final_price')->getAmount()->getValue();
+    $regular = (float)$p->getPriceInfo()->getPrice('regular_price')->getAmount()->getValue();
+    $alt = (string)$p->getData('swatch_image');
+    return [
+        'sku' => (string)$p->getSku(),
+        'name' => (string)$p->getName(),
+        'brand' => (string)$p->getData('sneaker_brand'),
+        'colorway' => (string)$p->getData('colorway'),
+        'url' => $p->getProductUrl(),
+        'img' => $imageHelper->init($p, 'category_page_grid')->getUrl(),
+        'big' => $imageHelper->init($p, 'product_page_image_medium')->getUrl(),
+        'alt' => $alt && $alt !== 'no_selection' ? $imageHelper->init($p, 'category_page_grid_alt')->getUrl() : '',
+        'final' => $final,
+        'price' => $euro($final),
+        'was' => $final < $regular - 0.001 ? $euro($regular) : '',
+        'sizes' => $productCard->inStockSizes($p),
+    ];
+};
+$pairs = array_map($toPair, array_values($viewModels->require(ProductList::class)
+    ->addFilter('type_id', 'configurable')
+    ->addFilter('visibility', [Visibility::VISIBILITY_IN_CATALOG, Visibility::VISIBILITY_BOTH], 'in')
+    ->setPageSize(40)
+    ->getItems()));
+if (!$pairs) {
+    return;
+}
+$img = fn(string $file) => $escaper->escapeUrl($block->getViewFileUrl('images/' . $file));
+$cat = $viewModels->require(C::class); // links in this store's language
+$arrow = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+
+// One product card, shared by the carousel and the size grid.
+$card = function (array $x) use ($escaper): string {
+    ob_start(); ?>
+    <a class="ss-card ss-pcard" href="<?= $escaper->escapeUrl($x['url']) ?>" draggable="false">
+        <span class="ss-card__media" data-brand="<?= $escaper->escapeHtmlAttr($x['brand']) ?>">
+            <?php if ($x['was']): ?><span class="ss-tag"><?= $escaper->escapeHtml(__('Sale')) ?></span><?php endif; ?>
+            <img src="<?= $escaper->escapeUrl($x['img']) ?>" alt="<?= $escaper->escapeHtmlAttr($x['brand'] . ' ' . $x['name'] . ' ' . $x['colorway']) ?>" width="640" height="800" loading="lazy" draggable="false">
+            <?php if ($x['alt']): ?><img class="ss-card__alt" src="<?= $escaper->escapeUrl($x['alt']) ?>" alt="" aria-hidden="true" width="640" height="800" loading="lazy" draggable="false"><?php endif; ?>
+            <?php if ($x['sizes']): // what is in stock, shown on hover (the full choice is on the product page) ?>
+                <span class="ss-card__sizes" aria-hidden="true"><span><?= $escaper->escapeHtml(__('In stock')) ?></span><?php foreach (array_slice($x['sizes'], 0, 10) as $sz): ?><b><?= $escaper->escapeHtml($sz) ?></b><?php endforeach; ?></span>
+            <?php endif; ?>
+        </span>
+        <span class="ss-pcard__body">
+            <span class="ss-pcard__name"><?= $escaper->escapeHtml($x['name']) ?></span>
+            <span class="ss-pcard__price"><?php if ($x['was']): ?><s><?= $escaper->escapeHtml($x['was']) ?></s> <?php endif; ?><?= $escaper->escapeHtml($x['price']) ?></span>
+            <span class="ss-pcard__meta"><?= $escaper->escapeHtml($x['brand'] . ' · ' . $x['colorway']) ?></span>
+        </span>
+    </a>
+    <?php return (string)ob_get_clean();
+};
+// Hero: one pair per brand, in this order (by SKU, the colourway text differs per language):
+// the transparent cut-out, a warm light colour field and the brand word set behind it.
+// ASICS leads (strongest pull), only pairs with a clean, full-size side cut-out; the word behind is the model.
+// Each field is the pair's own accent colour, deep enough that the light shoe stands out on it.
+$looks = [
+    'SN-001' => ['kayano-creme', '#1F2A44', 'KAYANO'],    // Gel-Kayano 20 Crème / Navy: the navy of its stripes
+    'SN-002' => ['nyc-grijs-creme', '#4B4037', 'NYC'],    // Gel-NYC Grijs / Crème: its mocha suede
+    'SN-005' => ['9060-salie', '#3F4630', '9060'],        // 9060 Salie / Crème: its olive overlays
+];
+$heroPairs = [];
+foreach ($viewModels->require(ProductList::class)->addFilter('sku', array_keys($looks), 'in')->getItems() as $p) {
+    $heroPairs[(string)$p->getSku()] = $toPair($p);
+}
+$hero = [];
+foreach ($looks as $sku => [$cut, $bg, $word]) {
+    if (isset($heroPairs[$sku])) {
+        $hero[] = $heroPairs[$sku] + ['cut' => $img('cut/' . $cut . '.webp'), 'bg' => $bg, 'word' => $word];
+    }
+}
+$h = $hero[0] ?? null;
+// "Gel-Cumulus 16, from every side": four angles of one pair, turned by the scroll
+$turnItems = array_values($viewModels->require(ProductList::class)->addFilter('sku', 'SN-079')->getItems());
+$turnPair = $turnItems ? $toPair($turnItems[0]) : null;
+$angles = [
+    ['cumulus-zij', __('Zijkant'), __('Mesh met zilveren overlays en gouden accenten. Een hardloper uit 2014, nu terug als sneaker.'), 1312, 598],
+    ['cumulus-boven', __('Bovenkant'), __('Open mesh over de hele voet, licht en luchtig. Op de tong het logo in goud.'), 1312, 531],
+    ['cumulus-zool', __('Zool'), __('Rubber in vakken, met groeven die de voet soepel laten afrollen.'), 1312, 532],
+    ['cumulus-achter', __('Achterkant'), __('GEL-demping in de hak, zichtbaar door het venster in de zool.'), 970, 624],
+];
+// New arrivals: newest first, one colour per model before repeating a model; kids' pairs stay on their own page.
+$fresh = array_filter(array_reverse($pairs), fn($x) => !str_ends_with($x['name'], ' Kids'));
+$turn = [];
+foreach ($fresh as $k => $x) {
+    $turn[$k] = ($turn[$x['name']] = ($turn[$x['name']] ?? -1) + 1) * 100 + $k;
+}
+uksort($fresh, fn($a, $b) => $turn[$a] <=> $turn[$b]);
+?>
+<div class="ss-home">
+    <!-- Hero: one pair per brand, each on its own warm colour. Pick one (or let it turn) and the pair changes. -->
+    <?php if ($h): ?>
+    <?php // the page heading names the shop; the hero's pair, which changes every few seconds, is a subheading ?>
+    <h1 class="sr-only">Sneakershop: <?= $escaper->escapeHtml(__('Runners, klassiekers en archiefmodellen')) ?></h1>
+    <section class="ss-hero" aria-labelledby="ss-title" data-hero style="--hero-bg:<?= $escaper->escapeHtmlAttr($h['bg']) ?>">
+        <div class="ss-hero__bar ss-rise" style="--i:0">
+            <span class="ss-hero__right">
+                <button type="button" class="ss-pause" data-hero-pause aria-pressed="false" aria-label="<?= $escaper->escapeHtmlAttr(__('Pauzeer de slideshow')) ?>" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="ss-ico-pause" d="M7 5h3v14H7zM14 5h3v14h-3z"/><path class="ss-ico-play" d="M8 5v14l11-7z"/></svg></button>
+            </span>
+        </div>
+        <div class="ss-hero__stage" aria-hidden="true">
+            <span class="ss-hero__word" data-hero-word style="--len:<?= strlen($h['word']) ?>"><?= $escaper->escapeHtml($h['word']) ?></span>
+        </div>
+        <div class="ss-hero__shoe" data-tilt>
+            <div class="ss-hero__float">
+                <img data-hero-img src="<?= $escaper->escapeUrl($h['cut']) ?>" alt="<?= $escaper->escapeHtmlAttr($h['brand'] . ' ' . $h['name'] . ' ' . $h['colorway']) ?>"
+                     width="1400" height="680" fetchpriority="high" draggable="false">
+            </div>
+            <span class="ss-hero__shadow" aria-hidden="true"></span>
+        </div>
+        <div class="ss-hero__foot">
+            <div class="ss-hero__info ss-rise" style="--i:2" aria-live="polite">
+                <h2 id="ss-title" class="ss-hero__name" data-hero-name><?= $escaper->escapeHtml($h['name']) ?></h2>
+                <p class="ss-hero__meta"><span data-hero-color><?= $escaper->escapeHtml($h['colorway']) ?></span>
+                    <span class="ss-hero__price" data-hero-price><?php if ($h['was']): ?><s><?= $escaper->escapeHtml($h['was']) ?></s> <?php endif; ?><?= $escaper->escapeHtml($h['price']) ?></span></p>
+                <a class="ss-btn ss-btn--light mt-6" href="<?= $escaper->escapeUrl($h['url']) ?>" data-hero-link><?= $escaper->escapeHtml(__('Shop dit paar')) ?> <?= /* @noEscape */ $arrow ?></a>
+            </div>
+            <div class="ss-hero__thumbs ss-rise" style="--i:3" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Kies een paar')) ?>">
+                <?php foreach ($hero as $i => $x): ?>
+                    <button type="button" class="ss-hero__thumb" aria-pressed="<?= $i ? 'false' : 'true' ?>" style="--bg:<?= $escaper->escapeHtmlAttr($x['bg']) ?>"
+                            aria-label="<?= $escaper->escapeHtmlAttr($x['brand'] . ' ' . $x['name'] . ', ' . $x['colorway']) ?>"
+                            data-img="<?= $escaper->escapeUrl($x['cut']) ?>" data-url="<?= $escaper->escapeUrl($x['url']) ?>" data-bg="<?= $escaper->escapeHtmlAttr($x['bg']) ?>"
+                            data-word="<?= $escaper->escapeHtmlAttr($x['word']) ?>" data-brand="<?= $escaper->escapeHtmlAttr($x['brand']) ?>" data-name="<?= $escaper->escapeHtmlAttr($x['name']) ?>"
+                            data-color="<?= $escaper->escapeHtmlAttr($x['colorway']) ?>" data-alt="<?= $escaper->escapeHtmlAttr($x['brand'] . ' ' . $x['name'] . ' ' . $x['colorway']) ?>"
+                            data-price="<?= $escaper->escapeHtmlAttr($x['price']) ?>" data-was="<?= $escaper->escapeHtmlAttr($x['was']) ?>">
+                        <img src="<?= $escaper->escapeUrl($x['cut']) ?>" alt="" width="1400" height="680" loading="lazy">
+                        <span class="ss-hero__progress" aria-hidden="true"></span>
+                    </button>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </section>
+    <?php endif; ?>
+
+    <!-- Service promises as a moving line -->
+    <div class="ss-ticker" data-ticker>
+        <p class="sr-only"><?= $escaper->escapeHtml(__('Gratis verzending, voor 22:00 besteld morgen in huis, 30 dagen retour, gratis retourlabel.')) ?></p>
+        <div class="ss-ticker__track" aria-hidden="true">
+            <?php for ($r = 0; $r < 4; $r++): ?>
+                <span><?= $escaper->escapeHtml(__('Gratis verzending')) ?></span><span><?= $escaper->escapeHtml(__('Voor 22:00 besteld, morgen in huis')) ?></span><span><?= $escaper->escapeHtml(__('30 dagen retour')) ?></span><span><?= $escaper->escapeHtml(__('Gratis retourlabel')) ?></span>
+            <?php endfor; ?>
+        </div>
+        <button type="button" class="ss-pause ss-pause--ticker" data-ticker-pause aria-pressed="false" aria-label="<?= $escaper->escapeHtmlAttr(__('Pauzeer de balk')) ?>"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="ss-ico-pause" d="M7 5h3v14H7zM14 5h3v14h-3z"/><path class="ss-ico-play" d="M8 5v14l11-7z"/></svg></button>
+    </div>
+
+    <!-- New arrivals carousel -->
+    <section class="ss-wrap ss-section" aria-labelledby="ss-new" data-carousel>
+        <div class="ss-head" data-reveal>
+            <h2 id="ss-new" class="ss-h2"><?= $escaper->escapeHtml(__('Nieuw binnen')) ?></h2>
+            <div class="ss-head__nav">
+                <a class="ss-link" href="#shop-by-size"><?= $escaper->escapeHtml(__('Bekijk alles')) ?></a>
+                <button type="button" class="ss-round" data-prev aria-label="<?= $escaper->escapeHtmlAttr(__('Vorige')) ?>"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+                <button type="button" class="ss-round" data-next aria-label="<?= $escaper->escapeHtmlAttr(__('Volgende')) ?>"><?= /* @noEscape */ $arrow ?></button>
+            </div>
+        </div>
+        <div class="ss-rail" data-rail>
+            <?php foreach (array_slice($fresh, 0, 10) as $i => $x): ?>
+                <div class="ss-rail__item" data-reveal style="--d:<?= (int)min($i, 4) ?>"><?= /* @noEscape */ $card($x) ?></div>
+            <?php endforeach; ?>
+        </div>
+    </section>
+
+    <!-- One pair from every side: the stage holds while the scroll turns the shoe; without script or with reduced motion it is a plain list -->
+    <?php if ($turnPair): ?>
+    <section class="ss-turn" aria-labelledby="ss-turn-title" data-turn>
+        <div class="ss-turn__stage">
+            <div class="ss-turn__text">
+                <h2 id="ss-turn-title" class="ss-turn__title"><?= $escaper->escapeHtml(__('%1, van alle kanten', $turnPair['name'])) ?></h2>
+                <ol class="ss-turn__steps">
+                    <?php foreach ($angles as $k => [$file, $label, $text]): ?>
+                        <li class="ss-turn__step"<?= $k ? '' : ' aria-current="step"' ?>>
+                            <h3><?= $escaper->escapeHtml($label) ?></h3>
+                            <p><?= $escaper->escapeHtml($text) ?></p>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+                <div class="ss-turn__buy">
+                    <a class="ss-btn" href="<?= $escaper->escapeUrl($turnPair['url']) ?>"><?= $escaper->escapeHtml(__('Shop %1', $turnPair['name'])) ?> <?= /* @noEscape */ $arrow ?></a>
+                    <span class="ss-turn__price"><?= $escaper->escapeHtml($turnPair['colorway']) ?> · <?php if ($turnPair['was']): ?><s><?= $escaper->escapeHtml($turnPair['was']) ?></s> <?php endif; ?><?= $escaper->escapeHtml($turnPair['price']) ?></span>
+                </div>
+            </div>
+            <div class="ss-turn__media">
+                <?php foreach ($angles as $k => [$file, $label, , $w, $hh]): ?>
+                    <img class="ss-turn__img<?= $k ? ' is-after' : '' ?>" src="<?= $img('turn/' . $file . '.webp') ?>" width="<?= (int)$w ?>" height="<?= (int)$hh ?>" loading="lazy" draggable="false"
+                         alt="<?= $escaper->escapeHtmlAttr($turnPair['brand'] . ' ' . $turnPair['name'] . ' ' . $turnPair['colorway'] . ', ' . $label) ?>">
+                <?php endforeach; ?>
+            </div>
+            <div class="ss-turn__bars" aria-hidden="true"><?= str_repeat('<i><span></span></i>', count($angles)) ?></div>
+        </div>
+    </section>
+    <?php endif; ?>
+
+    <!-- Categories -->
+    <section class="ss-wrap ss-section" aria-labelledby="ss-cats">
+        <h2 id="ss-cats" class="ss-h2 ss-head" data-reveal><?= $escaper->escapeHtml(__('Shop per categorie')) ?></h2>
+        <div class="ss-cats">
+            <?php foreach ([['Heren', C::HEREN, 'heren', '#E6E9E2'], ['Dames', C::DAMES, 'dames', '#F2EADF'], ['Running', C::RUNNING, 'running', '#E5E9EC'], ['Lifestyle', C::LIFESTYLE, 'lifestyle', '#F2E9DA']] as $c => [$name, $catId, $file, $bg]): ?>
+                <a class="ss-cat" href="<?= $escaper->escapeUrl($cat->url($catId)) ?>" data-reveal style="--d:<?= (int)$c ?>;--bg:<?= $escaper->escapeHtmlAttr($bg) ?>">
+                    <img src="<?= $img('mood/' . $file . '.webp') ?>" alt="" width="800" height="1000" loading="lazy">
+                    <span class="ss-cat__label"><?= $escaper->escapeHtml(__($name)) ?> <?= /* @noEscape */ $arrow ?></span>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    </section>
+
+    <!-- Shop by size: real stock per size, the grid re-flows -->
+    <section id="shop-by-size" class="ss-wrap ss-section" aria-labelledby="ss-size" data-sizer
+             data-msg-some="<?= $escaper->escapeHtmlAttr(__('%1 van de %2 paren zijn er in maat %3.')) ?>"
+             data-msg-all="<?= $escaper->escapeHtmlAttr(__('Alle %1 paren. Kies je maat en zie wat er is.')) ?>">
+        <div class="ss-head ss-head--size" data-reveal>
+            <div>
+                <h2 id="ss-size" class="ss-h2"><?= $escaper->escapeHtml(__('Shop op maat')) ?></h2>
+                <p class="ss-muted mt-2" aria-live="polite" data-status><?= $escaper->escapeHtml(__('Alle %1 paren. Kies je maat en zie wat er is.', count($pairs))) ?></p>
+            </div>
+            <fieldset class="ss-chips"><legend class="sr-only"><?= $escaper->escapeHtml(__('Maat')) ?></legend>
+                <label class="ss-chip"><input type="radio" name="ss-size" value="" checked><span><?= $escaper->escapeHtml(__('Alle')) ?></span></label>
+                <?php foreach ($sizes as $s): ?>
+                    <label class="ss-chip"><input type="radio" name="ss-size" value="<?= $escaper->escapeHtmlAttr($s) ?>"><span><?= $escaper->escapeHtml($s) ?></span></label>
+                <?php endforeach; ?>
+            </fieldset>
+        </div>
+        <div class="ss-grid4">
+            <?php foreach ($pairs as $i => $x): ?>
+                <div class="ss-grid4__item" data-reveal data-item="<?= (int)$i ?>" data-sizes="<?= $escaper->escapeHtmlAttr(implode(',', $x['sizes'])) ?>" style="--d:<?= (int)($i % 4) ?>"><?= /* @noEscape */ $card($x) ?></div>
+            <?php endforeach; ?>
+        </div>
+        <div class="ss-more-row">
+            <button type="button" class="ss-btn ss-btn--ghost" hidden data-more data-label="<?= $escaper->escapeHtmlAttr(__('Toon alle %1 paren')) ?>"><?= $escaper->escapeHtml(__('Toon alle %1 paren', count($pairs))) ?></button>
+        </div>
+    </section>
+
+    <!-- One full-width photograph of where sneakers live -->
+    <section class="ss-band" aria-labelledby="ss-band-title">
+        <img src="<?= $img('mood/court.webp') ?>" srcset="<?= $img('mood/court-sm.webp') ?> 1280w, <?= $img('mood/court.webp') ?> 2560w" sizes="100vw"
+             alt="<?= $escaper->escapeHtmlAttr(__('Basketbalveld aan zee bij zonsondergang, met palmbomen')) ?>" width="2560" height="1123" loading="lazy">
+        <div class="ss-band__text">
+            <h2 id="ss-band-title" class="ss-band__title" data-reveal><?= $escaper->escapeHtml(__('Van de court tot de stoep')) ?></h2>
+            <p class="ss-band__lead" data-reveal style="--d:1"><?= $escaper->escapeHtml(__('Basketbal, hardlopen of gewoon de stad in: elk paar hier is gemaakt om gedragen te worden.')) ?></p>
+            <a class="ss-btn ss-btn--light" href="<?= $escaper->escapeUrl($cat->url(C::LIFESTYLE)) ?>" data-reveal style="--d:2"><?= $escaper->escapeHtml(__('Shop %1', __('Lifestyle'))) ?> <?= /* @noEscape */ $arrow ?></a>
+        </div>
+    </section>
+
+    <p class="ss-wrap ss-credits"><?= $escaper->escapeHtml(__("Sfeerfoto's: %1, via Unsplash (CC0).", 'Matteo Paganelli')) ?></p>
+</div>
+<script>
+    (() => {
+        const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const ease = 'cubic-bezier(0.23, 1, 0.32, 1)';
+
+        // Hero: each pair on its own colour. Thumbs switch it; it also turns by itself until you pick one.
+        const hero = document.querySelector('[data-hero]');
+        if (hero) {
+            const shoe = hero.querySelector('[data-hero-img]');
+            const word = hero.querySelector('[data-hero-word]');
+            const thumbs = [...hero.querySelectorAll('.ss-hero__thumb')];
+            const q = (k) => hero.querySelector(`[data-hero-${k}]`);
+            let busy = false, auto = !calm && thumbs.length > 1;
+            const shadow = hero.querySelector('.ss-hero__shadow');
+            const lines = [q('name'), q('color').parentElement, q('link')];
+            // the brand word as letters, so it can rise in one after another
+            const spell = (text) => word.replaceChildren(...[...text].map((c) => {
+                const l = document.createElement('span'); l.className = 'ss-hero__letter'; l.textContent = c === ' ' ? '\u00a0' : c; return l;
+            }));
+            const rise = (delay = 0) => [...word.children].forEach((l, k) => l.animate(
+                [{ opacity: 0, transform: 'translateY(35%)', filter: 'blur(8px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+                { duration: 600, delay: delay + k * 35, easing: ease, fill: 'backwards' }));
+            spell(word.textContent.trim());
+            // no letter rise on first load: the hero is whole from the first frame (it is the LCP); the letters rise on every change
+            const show = async (btn) => {
+                if (busy || btn.getAttribute('aria-pressed') === 'true') return;
+                busy = true;
+                const from = thumbs.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+                const i = thumbs.indexOf(btn);
+                const dir = (i > from ? 1 : -1) * (document.dir === 'rtl' ? -1 : 1);
+                thumbs.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+                const pre = new Image(); pre.src = btn.dataset.img;
+                try { await pre.decode(); } catch (e) {}
+                if (!calm) {
+                    // out, quick (to .3, the new one starts at .3: the hero never dips to empty): the shoe slides off the way we are going, softening; words and letters lift away
+                    const out = { duration: 160, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' };
+                    await Promise.all([
+                        shoe.animate([{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: .3, transform: `translateX(${-48 * dir}px)`, filter: 'blur(6px)' }], out).finished,
+                        shadow.animate([{ opacity: 1 }, { opacity: 0, transform: 'scaleX(.7)' }], out).finished,
+                        ...[...word.children].map((l, k) => l.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-25%)', filter: 'blur(6px)' }], { ...out, delay: k * 12 }).finished),
+                        ...lines.map((el, k) => el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-6px)' }], { ...out, duration: 180, delay: k * 30 }).finished),
+                    ]);
+                }
+                hero.style.setProperty('--hero-bg', btn.dataset.bg);
+                shoe.src = btn.dataset.img; shoe.alt = btn.dataset.alt;
+                spell(btn.dataset.word); word.style.setProperty('--len', btn.dataset.word.length);
+                q('name').textContent = btn.dataset.name;
+                q('color').textContent = btn.dataset.color;
+                const price = q('price'); price.textContent = '';
+                if (btn.dataset.was) { const s = document.createElement('s'); s.textContent = btn.dataset.was; price.append(s, ' '); }
+                price.append(btn.dataset.price);
+                q('link').href = btn.dataset.url;
+                if (!calm) {
+                    [shoe, shadow, ...lines].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+                    // in (520ms, started right after a 160ms out, so the hero is never empty): the new shoe glides in from the other side and lands on its shadow, then the words follow
+                    rise(60);
+                    lines.forEach((el, k) => el.animate([{ opacity: 0, transform: 'translateY(10px)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+                        { duration: 420, delay: 80 + k * 40, easing: ease, fill: 'backwards' }));
+                    shadow.animate([{ opacity: 0, transform: 'scaleX(.6)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: 120, easing: ease, fill: 'backwards' });
+                    await shoe.animate([{ opacity: .3, transform: `translateX(${72 * dir}px)`, filter: 'blur(8px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+                        { duration: 520, easing: ease }).finished;
+                }
+                busy = false;
+            };
+            thumbs.forEach((btn) => btn.addEventListener('click', () => { auto = false; hero.classList.remove('is-auto'); const p = hero.querySelector('[data-hero-pause]'); p && (p.hidden = true); show(btn); }));
+            // autoplay: the active thumb's bar fills, then the next pair comes in; pauses while hovered
+            if (auto) {
+                hero.classList.add('is-auto');
+                const pause = hero.querySelector('[data-hero-pause]');
+                pause.hidden = false;
+                pause.addEventListener('click', () => {
+                    const on = pause.getAttribute('aria-pressed') !== 'true';
+                    pause.setAttribute('aria-pressed', String(on));
+                    hero.classList.toggle('is-paused', on);
+                });
+                // no turning while nobody can see it
+                if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => hero.classList.toggle('is-off', !e.isIntersecting)).observe(hero);
+                hero.addEventListener('animationend', (e) => {
+                    if (!auto || !e.target.classList.contains('ss-hero__progress')) return;
+                    const cur = thumbs.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+                    show(thumbs[(cur + 1) % thumbs.length]);
+                });
+            }
+
+            // The shoe follows the pointer a little, the word moves the other way: depth without 3D clutter.
+            const tilt = hero.querySelector('[data-tilt]');
+            if (fine && !calm && tilt) {
+                let tx = 0, ty = 0, x = 0, y = 0, raf = 0;
+                const loop = () => {
+                    x += (tx - x) * .07; y += (ty - y) * .07;
+                    tilt.style.transform = `translate3d(${x * 14}px, ${y * 8}px, 0)`;
+                    word.parentElement.style.transform = `translate3d(${-x * 18}px, ${-y * 8}px, 0)`;
+                    raf = Math.abs(tx - x) + Math.abs(ty - y) > .001 ? requestAnimationFrame(loop) : 0;
+                };
+                hero.addEventListener('pointermove', (e) => {
+                    const r = hero.getBoundingClientRect();
+                    tx = (e.clientX - r.left) / r.width - .5; ty = (e.clientY - r.top) / r.height - .5;
+                    if (!raf) raf = requestAnimationFrame(loop);
+                });
+                hero.addEventListener('pointerleave', () => { tx = 0; ty = 0; if (!raf) raf = requestAnimationFrame(loop); });
+            }
+        }
+
+        // 574 from every side: the stage is held while the page scrolls past it; each quarter of the hold shows one angle.
+        const turn = document.querySelector('[data-turn]');
+        if (turn && !calm) {
+            turn.classList.add('is-live');
+            const imgs = [...turn.querySelectorAll('.ss-turn__img')];
+            const steps = [...turn.querySelectorAll('.ss-turn__step')];
+            const bars = [...turn.querySelectorAll('.ss-turn__bars span')];
+            imgs.forEach((im) => { im.loading = 'eager'; });
+            let cur = -1, raf = 0;
+            const frame = () => {
+                raf = 0;
+                const r = turn.getBoundingClientRect();
+                const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+                const n = imgs.length, k = Math.min(n - 1, Math.floor(p * n));
+                if (k !== cur) {
+                    cur = k;
+                    imgs.forEach((im, j) => { im.classList.toggle('is-before', j < k); im.classList.toggle('is-after', j > k); if (j !== k) im.style.translate = ''; });
+                    steps.forEach((st, j) => j === k ? st.setAttribute('aria-current', 'step') : st.removeAttribute('aria-current'));
+                }
+                // inside its quarter the shoe drifts a little, so it never stands dead still
+                const q = p * n - k;
+                imgs[k].style.translate = `${(0.5 - q) * 3}% 0`;
+                bars.forEach((b, j) => { b.style.transform = `scaleX(${Math.min(1, Math.max(0, p * n - j))})`; });
+            };
+            const ask = () => { if (!raf) raf = requestAnimationFrame(frame); };
+            addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); frame();
+        }
+
+        // Ticker: its own pause button (it moves for longer than five seconds).
+        const ticker = document.querySelector('[data-ticker]');
+        ticker && ticker.querySelector('[data-ticker-pause]').addEventListener('click', (e) => {
+            const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+            e.currentTarget.setAttribute('aria-pressed', String(on));
+            ticker.classList.toggle('is-paused', on);
+        });
+
+        // Carousel: arrows scroll one view; mouse drag scrolls; a drag never counts as a click.
+        document.querySelectorAll('[data-carousel]').forEach((box) => {
+            const rail = box.querySelector('[data-rail]');
+            const prev = box.querySelector('[data-prev]'), next = box.querySelector('[data-next]');
+            // in right-to-left, scrollLeft runs from 0 to negative
+            const dir = getComputedStyle(rail).direction === 'rtl' ? -1 : 1;
+            const sync = () => {
+                const x = Math.abs(rail.scrollLeft);
+                prev.disabled = x < 4;
+                next.disabled = x + rail.clientWidth > rail.scrollWidth - 4;
+            };
+            const step = () => rail.clientWidth * .8 * dir;
+            prev.addEventListener('click', () => rail.scrollBy({ left: -step(), behavior: calm ? 'auto' : 'smooth' }));
+            next.addEventListener('click', () => rail.scrollBy({ left: step(), behavior: calm ? 'auto' : 'smooth' }));
+            rail.addEventListener('scroll', sync, { passive: true });
+            addEventListener('resize', sync);
+            sync();
+            let x0 = 0, left = 0, moved = false, down = false;
+            rail.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; down = true; moved = false; x0 = e.clientX; left = rail.scrollLeft; });
+            addEventListener('pointermove', (e) => {
+                if (!down) return;
+                const dx = e.clientX - x0;
+                if (Math.abs(dx) > 5 && !moved) { moved = true; rail.classList.add('is-dragging'); }
+                if (moved) rail.scrollLeft = left - dx;
+            });
+            addEventListener('pointerup', () => { down = false; rail.classList.remove('is-dragging'); });
+            rail.addEventListener('click', (e) => { if (moved) { e.preventDefault(); moved = false; } }, true);
+        });
+
+        // Shop by size: pairs not in your size leave the grid; the rest glide into place.
+        const sizer = document.querySelector('[data-sizer]');
+        if (sizer) {
+            const items = [...sizer.querySelectorAll('[data-item]')];
+            const status = sizer.querySelector('[data-status]');
+            // two rows first; the button shows the rest of the pairs in this size
+            const more = sizer.querySelector('[data-more]');
+            const SHOW = 8;
+            let open = false;
+            const apply = (size) => {
+                let n = 0;
+                items.forEach((el) => {
+                    const ok = !size || el.dataset.sizes.split(',').includes(size);
+                    if (ok) n++;
+                    el.hidden = !ok || (!open && n > SHOW);
+                    if (!el.hidden) el.classList.add('is-in');
+                });
+                more.hidden = open || n <= SHOW;
+                more.textContent = more.dataset.label.replace('%1', n);
+                const fill = (t, ...v) => v.reduce((acc, x, k) => acc.replace(`%${k + 1}`, x), t);
+                status.textContent = size ? fill(sizer.dataset.msgSome, n, items.length, size) : fill(sizer.dataset.msgAll, items.length);
+            };
+            const run = (size) => {
+                if (calm || !document.startViewTransition) { apply(size); return; }
+                const html = document.documentElement;
+                // only cards on screen get a name, so the transition stays light
+                items.forEach((el) => { const r = el.getBoundingClientRect(); if (!el.hidden && r.bottom > 0 && r.top < innerHeight) el.style.viewTransitionName = `ss-p${el.dataset.item}`; });
+                html.classList.add('ss-vt-size');
+                document.startViewTransition(() => {
+                    apply(size);
+                    items.forEach((el) => { const r = el.getBoundingClientRect(); if (!el.hidden && r.bottom > 0 && r.top < innerHeight) el.style.viewTransitionName = `ss-p${el.dataset.item}`; });
+                }).finished.finally(() => { html.classList.remove('ss-vt-size'); items.forEach((el) => { el.style.viewTransitionName = ''; }); });
+            };
+            more.addEventListener('click', () => { open = true; apply(sizer.querySelector('input[name="ss-size"]:checked').value); });
+            apply('');
+            sizer.querySelectorAll('input[name="ss-size"]').forEach((input) => {
+                input.addEventListener('change', () => { run(input.value); try { localStorage.setItem('ss-size', input.value); } catch (e) {} });
+            });
+            try {
+                const saved = localStorage.getItem('ss-size');
+                const input = saved && sizer.querySelector(`input[name="ss-size"][value="${CSS.escape(saved)}"]`);
+                if (input) { input.checked = true; apply(saved); }
+            } catch (e) {}
+        }
+    })();
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>

@@ -1,0 +1,66 @@
+<?php
+/**
+ * Category head: the name on the category's own colour with one cut-out shoe, like the tiles on the homepage.
+ */
+declare(strict_types=1);
+
+/** @var \Magento\Catalog\Block\Category\View $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Hyva\Theme\ViewModel\HyvaCsp $hyvaCsp */
+
+$category = $block->getCurrentCategory();
+if (!$category) {
+    return;
+}
+// by category id (3 Heren, 4 Dames, 5 Running, 6 Lifestyle, 7 Sale, 8 Kids, 9-16 brands): cut-out and colour field
+$looks = [
+    3 => ['6031-zwart', '#DDE0E2'],
+    4 => ['9060-salie', '#E1E4D6'],
+    5 => ['cloudrunner-blauw', '#DCE6EE'],
+    6 => ['dunk-mint', '#DCE8DF'],
+    7 => ['kayano-creme', '#DFE3EA'], // a pair that is really reduced
+    8 => ['kids-navy', '#E6E9EF'],
+    // brands (9 = all brands): one of their own pairs each; Vans has no cut-out yet, so its field stays plain
+    9 => ['nyc-grijs-creme', '#E4E2DD'], 10 => ['kayano-wit', '#DCE3EA'], 11 => ['9060-grijs', '#E2E1DC'], 12 => ['gazelle-rood', '#EADCD6'],
+    13 => ['dunk-mint', '#DCE8DF'], 14 => ['aj4-groen', '#DFE5DC'], 15 => ['cloudsurfer-navy', '#DCE2EC'], 16 => [null, '#E6E3DE'],
+];
+[$cut, $bg] = $looks[(int)$category->getId()] ?? [null, '#F0EFEC'];
+// the line under the name is the category's meta description, so it is edited (and translated) in the admin
+$line = (string)$category->getMetaDescription();
+// the layer's filtered collection, counted on a clone: loading the list's own collection here (before its toolbar runs) broke paging
+$list = $block->getLayout()->getBlock('category.products.list');
+$count = $list ? (int)(clone $list->getLayer()->getProductCollection())->getSize() : 0;
+?>
+<div class="container"><header class="ss-cathero" style="--bg:<?= $escaper->escapeHtmlAttr($bg) ?>">
+    <div class="ss-cathero__text">
+        <h1 class="ss-cathero__title"><?= $escaper->escapeHtml($category->getName()) ?></h1>
+        <?php if ($line): ?><p class="ss-cathero__line"><?= $escaper->escapeHtml($line) ?></p><?php endif; ?>
+        <p class="ss-cathero__count"><?= $escaper->escapeHtml($count === 1 ? __('1 paar') : __('%1 paren', $count)) ?></p>
+        <a class="ss-chip ss-sizechip" data-size-chip data-text="<?= $escaper->escapeHtmlAttr(__('Alleen maat %1')) ?>" hidden></a>
+    </div>
+    <?php if ($cut): ?>
+        <img class="ss-cathero__shoe" src="<?= $escaper->escapeUrl($block->getViewFileUrl('images/cut/' . $cut . '.webp')) ?>" alt="" width="1400" height="640" fetchpriority="high">
+    <?php endif; ?>
+</header></div>
+<script>
+    // The size someone shops in (picked on the homepage or in the size filter) comes back here as one tap, never applied unasked.
+    // After the page has loaded: the filters come after this header.
+    document.addEventListener('DOMContentLoaded', () => {
+        const KEY = 'ss-size';
+        const chip = document.querySelector('[data-size-chip]');
+        const links = [...document.querySelectorAll('.sidebar-main a[href*="shoe_size="], .ss-filters a[href*="shoe_size="]')]; // the size tiles
+        const label = (a) => a.textContent.trim();
+        links.forEach((a) => a.addEventListener('click', () => {
+            try { localStorage.setItem(KEY, label(a)); } catch (e) {}
+        }));
+        let size = null;
+        try { size = localStorage.getItem(KEY); } catch (e) {}
+        if (!chip || !size || /[?&]shoe_size=/.test(location.search)) return;
+        const link = links.find((a) => label(a) === size);
+        if (!link) return; // not stocked in this category
+        chip.href = link.href;
+        chip.textContent = chip.dataset.text.replace('%1', size);
+        chip.hidden = false;
+    });
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>

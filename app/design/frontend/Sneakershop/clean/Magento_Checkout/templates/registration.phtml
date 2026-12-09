@@ -1,0 +1,10 @@
+<?php
+declare(strict_types=1);
+
+/** @var \Magento\Checkout\Block\Registration $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<p class="ss-thanks__account ss-rise" style="--i:7">
+    <?= $escaper->escapeHtml(__('Volg je bestelling online:')) ?>
+    <a class="ss-link underline underline-offset-4" href="<?= $escaper->escapeUrl($block->getCreateAccountUrl()) ?>"><?= $escaper->escapeHtml(__('maak een account met dit e-mailadres')) ?></a>
+</p>

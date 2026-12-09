@@ -1,0 +1,318 @@
+<?php
+/**
+ * Product info column: name, colour, price, colour siblings, sizes, add to cart, shipping note.
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\Model\ViewModelRegistry;
+use Hyva\Theme\ViewModel\LucideIcons;
+use Hyva\Theme\ViewModel\ProductList;
+use Hyva\Theme\ViewModel\ProductPage;
+use Magento\Catalog\Helper\Image as ImageHelper;
+use Magento\Catalog\Model\Product\Visibility;
+use Magento\Framework\Escaper;
+
+// phpcs:disable Magento2.Templates.ThisInTemplate.FoundHelper
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+/** @var \Hyva\Theme\ViewModel\HyvaCsp $hyvaCsp */
+
+$productViewModel = $viewModels->require(ProductPage::class);
+$icons = $viewModels->require(LucideIcons::class);
+$product = $productViewModel->getProduct();
+$colorway = (string)$product->getData('colorway');
+
+// Every colourway is its own product; siblings share the exact model name.
+$brand = (string)$product->getData('sneaker_brand');
+$siblings = $viewModels->require(ProductList::class)
+    ->addFilter('name', (string)$product->getName())
+    ->addFilter('type_id', 'configurable')
+    ->addFilter('visibility', [Visibility::VISIBILITY_IN_CATALOG, Visibility::VISIBILITY_BOTH], 'in')
+    ->setPageSize(8)
+    ->getItems();
+$imageHelper = $this->helper(ImageHelper::class);
+?>
+<div class="ss-pdp">
+    <h1 class="text-[clamp(2rem,3.2vw,2.75rem)] font-medium leading-[1.05] tracking-[-0.03em]">
+        <?= $escaper->escapeHtml($product->getName()) ?>
+    </h1>
+    <?php if ($colorway): ?>
+        <p class="mt-2 text-ink-muted"><?= $escaper->escapeHtml(implode(' · ', array_filter([$brand, $colorway]))) ?></p>
+    <?php endif; ?>
+    <?php $reviewsVm = $viewModels->require(\Sneakershop\Catalog\ViewModel\Reviews::class);
+    $reviews = $reviewsVm->summary($product); ?>
+    <?php if ($reviews): ?>
+        <a class="ss-rating" href="#customer-review-list">
+            <?= $icons->starHtml('fill-current', 16, 16, ['aria-hidden' => 'true']) ?>
+            <span><?= $escaper->escapeHtml(__('%1 van 5', $reviewsVm->number($reviews['stars']))) ?></span>
+            <span class="text-ink-muted"><?= $escaper->escapeHtml($reviews['count'] === 1 ? __('1 review') : __('%1 reviews', $reviews['count'])) ?></span>
+        </a>
+    <?php endif; ?>
+
+    <div class="mt-6" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Price')) ?>">
+        <?= $block->getChildHtml('product.info.price') ?>
+    </div>
+
+    <?php if (count($siblings) > 1): ?>
+        <div class="mt-10">
+            <p class="mb-3 text-sm font-medium"><?= $escaper->escapeHtml(__('Kleur')) ?> <span class="ml-1 font-normal text-ink-muted"><?= $escaper->escapeHtml($colorway) ?></span></p>
+            <ul class="ss-colors flex flex-wrap gap-2">
+                <?php foreach ($siblings as $sibling): ?>
+                    <li>
+                        <a href="<?= $escaper->escapeUrl($sibling->getProductUrl()) ?>"
+                           title="<?= $escaper->escapeHtmlAttr($sibling->getData('colorway') ?: $sibling->getName()) ?>"
+                           <?= (int)$sibling->getId() === (int)$product->getId() ? 'aria-current="true"' : '' ?>>
+                            <img src="<?= $escaper->escapeUrl($imageHelper->init($sibling, 'product_thumbnail_image')->getUrl()) ?>"
+                                 alt="<?= $escaper->escapeHtmlAttr($sibling->getData('colorway') ?: $sibling->getName()) ?>"
+                                 width="64" height="80" loading="lazy">
+                        </a>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endif; ?>
+
+    <div class="mt-10">
+        <?= $block->getChildHtml('product.info.form') ?>
+    </div>
+
+    <?php // what is left per size (option id => salable qty), shown under the sizes so it is read before the button; as fresh as the page cache
+    $stock = [];
+    if ($product->getTypeId() === 'configurable') {
+        $salable = \Magento\Framework\App\ObjectManager::getInstance()->get(\Magento\InventorySalesApi\Api\GetProductSalableQtyInterface::class);
+        foreach ($product->getTypeInstance()->getUsedProducts($product) as $child) {
+            try {
+                $stock[(string)$child->getData('shoe_size')] = (int)$salable->execute((string)$child->getSku(), 1);
+            } catch (\Throwable $e) {
+                continue;
+            }
+        }
+    } ?>
+    <p class="ss-stockmsg" data-stockmsg aria-live="polite"
+       data-stock="<?= $escaper->escapeHtmlAttr(json_encode($stock)) ?>"
+       data-few="<?= $escaper->escapeHtmlAttr(__('Nog %1 op voorraad in maat %2')) ?>"
+       data-ok="<?= $escaper->escapeHtmlAttr(__('Op voorraad in maat %1')) ?>"
+       data-pick="<?= $escaper->escapeHtmlAttr(__('Kies eerst je maat.')) ?>"></p>
+
+    <?php if ($product->isSaleable()): ?>
+        <?= $block->getChildHtml('product.info.addtocart') ?>
+    <?php else: ?>
+        <p class="mt-2 text-sm text-ink-muted"><?= $escaper->escapeHtml(__('Out of stock')) ?></p>
+    <?php endif; ?>
+
+
+    <div class="ss-ship">
+        <?= $icons->truckHtml('shrink-0', 18, 18, ['aria-hidden' => 'true']) ?>
+        <div>
+            <p data-ship data-msg="<?= $escaper->escapeHtmlAttr(__('Bestel binnen %1, dan heb je hem %2 in huis.')) ?>"><?= $escaper->escapeHtml(__('Gratis verzending en 30 dagen retour. Voor 22:00 besteld, morgen in huis.')) ?></p>
+            <p class="ss-muted" data-ship-sub hidden><?= $escaper->escapeHtml(__('Gratis verzending en 30 dagen gratis retour.')) ?></p>
+        </div>
+    </div>
+
+    <?php // how the model fits, from the brands' own size advice; anything not listed fits true to size
+    $narrow = ['Samba OG', 'Dunk Low']; ?>
+    <p class="ss-fit"><strong><?= $escaper->escapeHtml(__('Pasvorm')) ?></strong>
+        <?= $escaper->escapeHtml(in_array($product->getName(), $narrow, true)
+            ? __('Valt smal: heb je een brede voet, neem dan een maat groter.')
+            : __('Valt normaal: neem je gewone maat.')) ?>
+        <?php if ($reviews && $reviews['fit']): ?>
+            <span class="ss-muted block mt-1"><?= $escaper->escapeHtml(__('Volgens klanten: %1 (%2 van %3)',
+                mb_strtolower((string)__(\Sneakershop\Catalog\ViewModel\Reviews::FIT[$reviews['fit']])),
+                $reviews['fitVotes'], $reviews['fitCount'])) ?></span>
+        <?php endif; ?></p>
+    <button type="button" class="ss-sizeguide-open mt-3 text-sm font-medium underline underline-offset-4" data-sizeguide-open
+            data-unit="<?= $escaper->escapeHtmlAttr(__('EU-maten')) ?>">
+        <?= $escaper->escapeHtml(__('Maattabel')) ?>
+    </button>
+    <dialog class="ss-sizeguide" data-sizeguide aria-labelledby="ss-sizeguide-title">
+        <div class="ss-sizeguide__head">
+            <h2 id="ss-sizeguide-title" class="ss-h2"><?= $escaper->escapeHtml(__('Maattabel')) ?></h2>
+            <button type="button" class="ss-round" data-sizeguide-close aria-label="<?= $escaper->escapeHtmlAttr(__('Sluiten')) ?>">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+        </div>
+        <p class="ss-muted text-sm"><?= $escaper->escapeHtml(__('Meet je voet staand, van hiel tot langste teen. Zit je tussen twee maten, kies dan de grootste.')) ?></p>
+        <table class="ss-sizeguide__table">
+            <thead><tr><th scope="col">EU</th><th scope="col">UK</th><th scope="col">US</th><th scope="col"><?= $escaper->escapeHtml(__('Voet (cm)')) ?></th></tr></thead>
+            <tbody>
+                <?php foreach ([['39', '6', '6.5', '24,5'], ['40', '6.5', '7', '25'], ['41', '7.5', '8', '26'], ['42', '8', '8.5', '26,5'], ['43', '9', '9.5', '27,5'], ['44', '9.5', '10', '28'], ['45', '10.5', '11', '29'], ['46', '11', '11.5', '29,5']] as $row): ?>
+                    <tr><?php foreach ($row as $i => $cell): ?><<?= $i ? 'td' : 'th scope="row"' ?>><?= $escaper->escapeHtml($cell) ?></<?= $i ? 'td' : 'th' ?>><?php endforeach; ?></tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </dialog>
+
+    <?php if ($description = $productViewModel->getShortDescription() ?: $product->getDescription()): ?>
+        <div class="mt-12 border-t border-black/[.08] pt-8 text-[15px] leading-relaxed">
+            <?= /* @noEscape */ $description ?>
+        </div>
+    <?php endif; ?>
+
+    <?php // the Sale category (id 7) is a price state and the brand pages (under Merken, id 9) repeat the brand: neither is a kind of shoe
+    $cats = array_map(fn($c) => (string)$c->getName(), array_filter($product->getCategoryCollection()->setStoreId($product->getStoreId())->addAttributeToSelect('name')->getItems(), fn($c) => (int)$c->getId() !== 7 && (int)$c->getParentId() !== 9)); ?>
+    <dl class="ss-specs">
+        <div><dt><?= $escaper->escapeHtml(__('Merk')) ?></dt><dd><?= $escaper->escapeHtml($brand) ?></dd></div>
+        <div><dt><?= $escaper->escapeHtml(__('Model')) ?></dt><dd><?= $escaper->escapeHtml($product->getName()) ?></dd></div>
+        <div><dt><?= $escaper->escapeHtml(__('Kleur')) ?></dt><dd><?= $escaper->escapeHtml($colorway) ?></dd></div>
+        <?php if ($cats): ?><div><dt><?= $escaper->escapeHtml(__('Categorie')) ?></dt><dd><?= $escaper->escapeHtml(implode(', ', $cats)) ?></dd></div><?php endif; ?>
+        <div><dt><?= $escaper->escapeHtml(__('Artikelnummer')) ?></dt><dd><?= $escaper->escapeHtml($product->getSku()) ?></dd></div>
+    </dl>
+
+    <?= $block->getChildHtml('product.info.additional') ?>
+</div>
+<?php if ($product->isSaleable()): ?>
+<div class="ss-stickybuy" data-stickybuy aria-hidden="true">
+    <div class="min-w-0">
+        <p class="truncate font-medium"><?= $escaper->escapeHtml($product->getName()) ?></p>
+        <p class="ss-small ss-muted truncate"><?= $escaper->escapeHtml($colorway) ?> · <?= /* @noEscape */ $this->helper(\Magento\Framework\Pricing\Helper\Data::class)->currency((float)$product->getFinalPrice(), true, false) ?></p>
+    </div>
+    <button type="button" class="ss-btn" data-stickybuy-btn tabindex="-1"
+            data-pick="<?= $escaper->escapeHtmlAttr(__('Kies je maat')) ?>" data-add="<?= $escaper->escapeHtmlAttr(__('In winkelwagen')) ?>"><?= $escaper->escapeHtml(__('Kies je maat')) ?></button>
+</div>
+<?php endif; ?>
+<script>
+    // Size picked: say how many are left in it.
+    (() => {
+        const msg = document.querySelector('[data-stockmsg]');
+        const form = document.getElementById('product_addtocart_form');
+        if (!msg || !form) return;
+        const stock = JSON.parse(msg.dataset.stock || '{}');
+        // no size yet: our own line in the page's language instead of the browser's bubble
+        form.querySelectorAll('input[name^="super_attribute"]').forEach((r) => r.addEventListener('invalid', (e) => {
+            e.preventDefault();
+            msg.textContent = msg.dataset.pick;
+            msg.classList.add('is-few');
+            (r.closest('.swatch-attribute, fieldset') || r).scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }));
+        form.addEventListener('change', (e) => {
+            const el = e.target;
+            if (!el.name || !el.name.startsWith('super_attribute') || !(el.value in stock)) return;
+            const q = stock[el.value], size = el.dataset.optionLabel || '';
+            msg.textContent = q > 0 && q <= 3 ? msg.dataset.few.replace('%1', q).replace('%2', size) : q > 3 ? msg.dataset.ok.replace('%1', size) : '';
+            msg.classList.toggle('is-few', q > 0 && q <= 3);
+        });
+    })();
+    // Real delivery day: order before 22:00, delivered the next day, no deliveries on Sunday.
+    (() => {
+        const el = document.querySelector('[data-ship]');
+        if (!el || !window.Intl) return;
+        const lang = document.documentElement.lang || 'nl';
+        const tick = () => {
+            const now = new Date(), cut = new Date(now);
+            cut.setHours(22, 0, 0, 0);
+            if (now >= cut) cut.setDate(cut.getDate() + 1);
+            const day = new Date(cut); day.setDate(day.getDate() + 1);
+            if (day.getDay() === 0) day.setDate(day.getDate() + 1);
+            const mins = Math.max(1, Math.round((cut - now) / 60000)), h = Math.floor(mins / 60), m = mins % 60;
+            const unit = (n, u) => new Intl.NumberFormat(lang, { style: 'unit', unit: u, unitDisplay: 'short' }).format(n);
+            const left = h ? unit(h, 'hour') + ' ' + unit(m, 'minute') : unit(m, 'minute');
+            const today = new Date(now); today.setHours(0, 0, 0, 0);
+            const diff = Math.round((new Date(day).setHours(0, 0, 0, 0) - today) / 864e5);
+            const when = diff === 1 ? new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(1, 'day')
+                : new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(day);
+            el.textContent = el.dataset.msg.replace('%1', left).replace('%2', when);
+        };
+        tick();
+        setInterval(tick, 60000);
+        document.querySelector('[data-ship-sub]').hidden = false;
+    })();
+    // Size chart dialog.
+    (() => {
+        const dlg = document.querySelector('[data-sizeguide]');
+        const open = document.querySelector('[data-sizeguide-open]');
+        if (!dlg || !open || !dlg.showModal) return;
+        open.addEventListener('click', () => dlg.showModal());
+        dlg.querySelector('[data-sizeguide-close]').addEventListener('click', () => dlg.close());
+        dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+        // the chart belongs with the sizes: on the "Maat" line, saying which sizes these are
+        const legend = document.querySelector('#product_addtocart_form fieldset legend');
+        if (legend) {
+            const eu = document.createElement('span');
+            eu.className = 'ss-sizeunit';
+            eu.textContent = open.dataset.unit;
+            legend.append(eu, open);
+            legend.classList.add('ss-sizelegend');
+        }
+    })();
+    // The review form stays folded until someone wants to write one: with no reviews yet it read like a step before buying.
+    const foldReviews = () => {
+        const form = document.getElementById('review-form');
+        if (!form || location.hash === '#review-form' || form.querySelector('.message, [role="alert"]')) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ss-btn ss-btn--ghost ss-review-open';
+        btn.textContent = '<?= $escaper->escapeJs(__('Schrijf een review')) ?>';
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-controls', 'review-form');
+        form.hidden = true;
+        form.before(btn);
+        btn.addEventListener('click', () => {
+            form.hidden = false;
+            btn.remove();
+            form.querySelector('input:not([type="hidden"]), textarea')?.focus();
+        });
+    };
+    // the review block comes later in the page than this script
+    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', foldReviews) : foldReviews();
+    // Phone: whenever the real button is off screen (below the photo on arrival, or scrolled past), a slim bar keeps
+    // the pair and its price under the thumb. Until a size is picked it asks for one and takes you to the sizes.
+    (() => {
+        const bar = document.querySelector('[data-stickybuy]');
+        const real = document.getElementById('product-addtocart-button');
+        if (!bar || !real || !('IntersectionObserver' in window)) return;
+        const btn = bar.querySelector('[data-stickybuy-btn]');
+        const form = document.getElementById('product_addtocart_form');
+        const label = () => { btn.textContent = form.querySelector('input[name^="super_attribute"]:checked') ? btn.dataset.add : btn.dataset.pick; };
+        form.addEventListener('change', label);
+        label();
+        new IntersectionObserver(([e]) => {
+            const show = !e.isIntersecting;
+            bar.classList.toggle('is-on', show);
+            bar.setAttribute('aria-hidden', String(!show));
+            bar.querySelector('[data-stickybuy-btn]').tabIndex = show ? 0 : -1;
+        }).observe(real);
+        bar.querySelector('[data-stickybuy-btn]').addEventListener('click', () => {
+            const picked = document.querySelector('#product_addtocart_form input[name^="super_attribute"]:checked');
+            if (picked) { real.click(); return; }
+            document.getElementById('product_addtocart_form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+    })();
+
+    // Add to cart without leaving the page: the cart drawer slides in with the new pair.
+    // Runs after Hyvä's own validation (bubble phase), so an unchosen size still shows its message.
+    (() => {
+        const form = document.getElementById('product_addtocart_form');
+        if (!form || !window.fetch) return;
+        form.addEventListener('submit', async (e) => {
+            if (e.defaultPrevented) return;
+            e.preventDefault();
+            const btn = document.getElementById('product-addtocart-button'); // outside the form (form= attribute)
+            btn && btn.setAttribute('aria-busy', 'true');
+            btn && (btn.disabled = true);
+            try {
+                const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                const data = await res.json().catch(() => ({}));
+                if (data.backUrl) { window.location.href = data.backUrl; return; }
+                window.dispatchEvent(new CustomEvent('reload-customer-section-data'));
+                window.addEventListener('private-content-loaded', (ev) => {
+                    window.dispatchEvent(new CustomEvent('toggle-cart', { detail: { isOpen: true, added: true } }));
+                    if (btn) { // the label says it worked, then goes back
+                        btn.classList.add('is-added');
+                        setTimeout(() => btn.classList.remove('is-added'), 1600);
+                    }
+                    // the drawer is the confirmation: drop Magento's "added to cart" bar (it pushed the page down), keep any warning
+                    const msgs = ev.detail?.data?.messages?.messages || [];
+                    if (msgs.length && msgs.every((m) => m.type === 'success')) window.dispatchEvent(new CustomEvent('clear-messages'));
+                }, { once: true });
+            } catch (err) {
+                form.submit();
+            } finally {
+                btn && btn.removeAttribute('aria-busy');
+                btn && (btn.disabled = false);
+            }
+        });
+    })();
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>

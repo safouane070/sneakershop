@@ -1,0 +1,32 @@
+<?php
+/**
+ * Search results. With no match: say so plainly and show the newest pairs instead of a bare notice box.
+ */
+declare(strict_types=1);
+
+/** @var \Magento\CatalogSearch\Block\Result $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$productList = $block->getProductListHtml();
+$messages = $block->getNoteMessages();
+?>
+<?php if ($block->getResultCount()): ?>
+    <?= $block->getChildHtml('tagged_product_list_rss_link') ?>
+    <div class="search results">
+        <?php $n = (int)$block->getResultCount(); ?>
+        <p class="ss-resultcount"><?= $escaper->escapeHtml($n === 1 ? __('1 paar') : __('%1 paren', $n)) ?></p>
+        <?php if ($messages): ?>
+            <div class="message notice"><div><?= /* @noEscape */ implode('<br>', $messages) ?></div></div>
+        <?php endif; ?>
+        <?= /* @noEscape */ $productList ?>
+    </div>
+<?php else: ?>
+    <div class="ss-noresult">
+        <p class="ss-h2"><?= $escaper->escapeHtml($block->getNoResultText() ?: __('Your search returned no results.')) ?></p>
+        <?= /* @noEscape */ $block->getAdditionalHtml() ?>
+        <?php if ($messages): ?><p class="mt-2 ss-muted"><?= /* @noEscape */ implode('<br>', $messages) ?></p><?php endif; ?>
+        <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+            ->setTemplate('Magento_Theme::html/search-again.phtml')->toHtml() ?>
+    </div>
+    <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+        ->setTemplate('Magento_Catalog::product/view/more.phtml')->toHtml() ?>
+<?php endif; ?>

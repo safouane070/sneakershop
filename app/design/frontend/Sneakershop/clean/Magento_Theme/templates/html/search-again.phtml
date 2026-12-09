@@ -1,0 +1,19 @@
+<?php
+/**
+ * A search field where a dead end would otherwise be: the 404 and a search without results.
+ */
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$query = (string)$block->getRequest()->getParam('q', '');
+?>
+<form class="ss-again" action="<?= $escaper->escapeUrl($block->getUrl('catalogsearch/result')) ?>" method="get" role="search">
+    <label for="ss-again-q" class="ss-label"><?= $escaper->escapeHtml(__('Zoek een paar')) ?></label>
+    <div class="ss-again__row">
+        <input id="ss-again-q" name="q" type="search" class="ss-news__input" required maxlength="128"
+               value="<?= $escaper->escapeHtmlAttr($query) ?>"
+               placeholder="<?= $escaper->escapeHtmlAttr(__('Bijvoorbeeld Samba of Gel-Kayano')) ?>">
+        <button type="submit" class="ss-btn"><?= $escaper->escapeHtml(__('Zoeken')) ?></button>
+    </div>
+</form>

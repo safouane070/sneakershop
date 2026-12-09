@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="1column" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!-- the page carries its own heading ("Bedankt, Test.") -->
+        <referenceBlock name="page.main.title" remove="true"/>
+        <referenceBlock name="checkout.success">
+            <arguments>
+                <argument name="thanks" xsi:type="object">Sneakershop\Catalog\ViewModel\ThankYou</argument>
+            </arguments>
+        </referenceBlock>
+        <!-- "create an account" becomes one line inside the page instead of a second black button under it -->
+        <move element="checkout.registration" destination="checkout.success"/>
+    </body>
+</page>

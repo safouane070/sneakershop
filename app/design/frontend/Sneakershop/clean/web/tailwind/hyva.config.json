@@ -1,0 +1,28 @@
+{
+  "tailwind": {
+    "include": [
+      { "src": "vendor/hyva-themes/magento2-default-theme" }
+    ],
+    "exclude": []
+  },
+  "fonts": [
+    {
+      "provider": "fontshare",
+      "name": "Satoshi",
+      "cssVariable": "--font-satoshi",
+      "weights": ["400", "500", "700"],
+      "fallbacks": ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+      "preload": true
+    }
+  ],
+  "tokens": {
+    "values": {
+      "color": {
+        "primary": "#16161A",
+        "secondary": "#C8643B",
+        "on-primary": "#FAFAF8",
+        "on-secondary": "#FAFAF8"
+      }
+    }
+  }
+}

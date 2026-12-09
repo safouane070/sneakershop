@@ -1,0 +1,122 @@
+<?php
+/**
+ * Search panel: pairs appear while you type (photo, brand, colour, price), popular models and categories before that.
+ * Products come from the store's own GraphQL endpoint, in the store's language; Enter opens the full result page.
+ */
+declare(strict_types=1);
+
+use Sneakershop\Catalog\ViewModel\ShopLinks as C;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Hyva\Theme\ViewModel\HyvaCsp $hyvaCsp */
+
+$store = \Magento\Framework\App\ObjectManager::getInstance()->get(\Magento\Store\Model\StoreManagerInterface::class)->getStore();
+$resultUrl = $block->getUrl('catalogsearch/result');
+$popular = ['Gel-Kayano 20', 'Samba OG', '9060', 'Cloudrunner 3', 'Novablast 5', 'Dunk Low'];
+$cat = $viewModels->require(C::class); // links in this store's language
+$cats = [[__('Heren'), $cat->url(C::HEREN)], [__('Dames'), $cat->url(C::DAMES)], [__('Kids'), $cat->url(C::KIDS)], [__('Running'), $cat->url(C::RUNNING)], [__('Lifestyle'), $cat->url(C::LIFESTYLE)], [__('Sale'), $cat->url(C::SALE)]];
+?>
+<div class="ss-search" data-search
+     data-store="<?= $escaper->escapeHtmlAttr($store->getCode()) ?>"
+     data-all="<?= $escaper->escapeHtmlAttr(__('Toon alle %1 resultaten')) ?>"
+     data-one="<?= $escaper->escapeHtmlAttr(__('1 paar')) ?>"
+     data-many="<?= $escaper->escapeHtmlAttr(__('%1 paren')) ?>"
+     data-none="<?= $escaper->escapeHtmlAttr(__('Geen paren gevonden voor „%1”.')) ?>">
+    <form class="ss-search__bar" action="<?= $escaper->escapeUrl($resultUrl) ?>" method="get" role="search">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <label class="sr-only" for="ss-q"><?= $escaper->escapeHtml(__('Zoeken')) ?></label>
+        <input id="ss-q" class="ss-search__input" type="search" name="q" autocomplete="off" maxlength="128"
+               placeholder="<?= $escaper->escapeHtmlAttr(__('Zoek op model, merk of kleur')) ?>" data-search-input>
+        <button type="button" class="ss-search__close" @click="searchClose"><?= $escaper->escapeHtml(__('Sluiten')) ?></button>
+    </form>
+
+    <div class="ss-search__body">
+        <?php // results first: "nothing found" is read right under the field, the popular chips below it as a way on ?>
+        <div class="ss-search__results" data-search-results hidden>
+            <div class="ss-search__head">
+                <p class="ss-search__label" data-search-count aria-live="polite"></p>
+                <a class="ss-link" data-search-all href="#"></a>
+            </div>
+            <ul class="ss-search__grid" data-search-grid></ul>
+        </div>
+        <div class="ss-search__start" data-search-start>
+            <div>
+                <p class="ss-search__label"><?= $escaper->escapeHtml(__('Populair')) ?></p>
+                <ul class="ss-search__chips">
+                    <?php foreach ($popular as $term): ?>
+                        <li><a class="ss-chip" href="<?= $escaper->escapeUrl($resultUrl . '?q=' . rawurlencode($term)) ?>"><?= $escaper->escapeHtml($term) ?></a></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+            <div>
+                <p class="ss-search__label"><?= $escaper->escapeHtml(__('Categorieën')) ?></p>
+                <ul class="ss-search__cats">
+                    <?php foreach ($cats as [$label, $path]): ?>
+                        <li><a href="<?= $escaper->escapeUrl($path) ?>"><?= $escaper->escapeHtml($label) ?></a></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    (() => {
+        const root = document.querySelector('[data-search]');
+        if (!root || !window.fetch) return;
+        const input = root.querySelector('[data-search-input]');
+        const start = root.querySelector('[data-search-start]');
+        const results = root.querySelector('[data-search-results]');
+        const grid = root.querySelector('[data-search-grid]');
+        const count = root.querySelector('[data-search-count]');
+        const all = root.querySelector('[data-search-all]');
+        const form = root.querySelector('form');
+        const lang = document.documentElement.lang || 'nl';
+        const query = `query($q: String!) { products(search: $q, pageSize: 8) { total_count items {
+            name url_key url_suffix small_image { url } colorway sneaker_brand
+            price_range { minimum_price { final_price { value currency } regular_price { value } } } } } }`;
+        let ctrl, timer;
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const money = (v, c) => new Intl.NumberFormat(lang, { style: 'currency', currency: c }).format(v);
+        const base = form.action.replace(/catalogsearch\/result\/?$/, '');
+
+        const show = (q, data) => {
+            const n = data.total_count;
+            start.hidden = n > 0;
+            results.hidden = false;
+            count.textContent = n === 0 ? root.dataset.none.replace('%1', q) : n === 1 ? root.dataset.one : root.dataset.many.replace('%1', n);
+            all.hidden = n === 0;
+            all.href = form.action + '?q=' + encodeURIComponent(q);
+            all.textContent = root.dataset.all.replace('%1', n);
+            grid.innerHTML = data.items.map((p) => {
+                const pr = p.price_range.minimum_price, sale = pr.final_price.value < pr.regular_price.value - 0.001;
+                return `<li><a class="ss-search__item" href="${esc(base + p.url_key + p.url_suffix)}">
+                    <span class="ss-search__img"><img src="${esc(p.small_image.url)}" alt="" width="240" height="300" loading="lazy"></span>
+                    <span class="ss-search__name">${esc(p.name)}</span>
+                    <span class="ss-search__meta">${esc([p.sneaker_brand, p.colorway].filter(Boolean).join(' · '))}</span>
+                    <span class="ss-search__price">${sale ? `<s>${money(pr.regular_price.value, pr.final_price.currency)}</s> ` : ''}${money(pr.final_price.value, pr.final_price.currency)}</span>
+                </a></li>`;
+            }).join('');
+        };
+
+        const run = async (q) => {
+            ctrl && ctrl.abort();
+            ctrl = new AbortController();
+            try {
+                const res = await fetch('/graphql?query=' + encodeURIComponent(query) + '&variables=' + encodeURIComponent(JSON.stringify({ q })),
+                    { headers: { Store: root.dataset.store }, signal: ctrl.signal });
+                const json = await res.json();
+                if (json.data && input.value.trim() === q) show(q, json.data.products);
+            } catch (e) { /* aborted or offline: the Enter key still opens the result page */ }
+        };
+
+        input.addEventListener('input', () => {
+            clearTimeout(timer);
+            const q = input.value.trim();
+            if (q.length < 2) { results.hidden = true; start.hidden = false; return; }
+            timer = setTimeout(() => run(q), 180);
+        });
+        window.addEventListener('search-open', () => setTimeout(() => input.focus(), 50));
+    })();
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>

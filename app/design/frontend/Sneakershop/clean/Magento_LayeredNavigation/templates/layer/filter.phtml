@@ -1,0 +1,36 @@
+<?php
+/**
+ * One filter group as rows: a square that fills when chosen, the name, how many pairs it leaves.
+ */
+declare(strict_types=1);
+
+/** @var \Magento\LayeredNavigation\Block\Navigation\FilterRenderer $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var array $filterItems */
+?>
+<?php // long groups (Model) show the first eight; the rest one tap away, so the sidebar stays shorter than the grid
+$rows = function (array $items) use ($escaper) { ?>
+    <?php foreach ($items as $item): $label = strip_tags((string)$item->getLabel()); $n = (int)$item->getCount(); ?>
+        <li>
+            <?php if ($n > 0): ?>
+                <a class="ss-frow" href="<?= $escaper->escapeUrl($item->getUrl()) ?>" rel="nofollow">
+                    <span class="ss-frow__box" aria-hidden="true"></span>
+                    <span class="ss-frow__label"><?= /* @noEscape */ $item->getLabel() ?></span>
+                    <span class="ss-frow__count"><?= $n ?></span>
+                </a>
+            <?php else: ?>
+                <span class="ss-frow is-empty"><span class="ss-frow__box" aria-hidden="true"></span><span class="ss-frow__label"><?= $escaper->escapeHtml($label) ?></span><span class="ss-frow__count">0</span></span>
+            <?php endif; ?>
+        </li>
+    <?php endforeach;
+};
+$filterItems = array_values($filterItems); ?>
+<ul class="ss-frows" aria-label="<?= $escaper->escapeHtmlAttr(__('%1 filter options', __($block->getFilterTitle()))) ?>">
+    <?php $rows(array_slice($filterItems, 0, 8)) ?>
+</ul>
+<?php if (count($filterItems) > 8): ?>
+    <details class="ss-fmore">
+        <summary><?= $escaper->escapeHtml(__('Toon meer (%1)', count($filterItems) - 8)) ?></summary>
+        <ul class="ss-frows"><?php $rows(array_slice($filterItems, 8)) ?></ul>
+    </details>
+<?php endif; ?>

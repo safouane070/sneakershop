@@ -1,0 +1,27 @@
+<?php
+/**
+ * Empty cart: say so plainly and offer the four ways back into the shop and the newest pairs.
+ */
+declare(strict_types=1);
+
+use Sneakershop\Catalog\ViewModel\ShopLinks as C;
+
+/** @var \Magento\Checkout\Block\Cart $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$cat = $viewModels->require(C::class); // links in this store's language
+$links = [[__('Heren'), $cat->url(C::HEREN)], [__('Dames'), $cat->url(C::DAMES)], [__('Kids'), $cat->url(C::KIDS)], [__('Running'), $cat->url(C::RUNNING)], [__('Sale'), $cat->url(C::SALE)]];
+?>
+<div class="cart-empty ss-empty">
+    <?= $block->getChildHtml('checkout_cart_empty_widget') ?>
+    <h2 class="ss-h2"><?= $escaper->escapeHtml(__('Je winkelwagen is nog leeg')) ?></h2>
+    <p class="mt-3 ss-muted"><?= $escaper->escapeHtml(__('Gratis verzending en 30 dagen retour, op elk paar.')) ?></p>
+    <div class="mt-8 flex flex-wrap gap-2">
+        <a class="ss-btn" href="<?= $escaper->escapeUrl($block->getContinueShoppingUrl()) ?>"><?= $escaper->escapeHtml(__('Verder winkelen')) ?></a>
+        <?php foreach ($links as [$label, $path]): ?>
+            <a class="ss-btn ss-btn--ghost" href="<?= $escaper->escapeUrl($path) ?>"><?= $escaper->escapeHtml($label) ?></a>
+        <?php endforeach; ?>
+    </div>
+    <?= $block->getChildHtml('shopping.cart.table.after') ?>
+</div>
+<?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+    ->setTemplate('Magento_Catalog::product/view/more.phtml')->toHtml() ?>

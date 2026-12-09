@@ -1,0 +1,37 @@
+<?php
+/**
+ * Cart page: the pairs first, the summary after them (beside them from lg up), so on a phone you see what you bought first.
+ * A changed quantity saves itself; the "update cart" button stays only for a browser without script.
+ */
+declare(strict_types=1);
+
+/** @var \Magento\Checkout\Block\Cart $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Hyva\Theme\ViewModel\HyvaCsp $hyvaCsp */
+?>
+<div class="flex flex-col lg:flex-row lg:items-start gap-8">
+    <div class="lg:flex-1">
+        <?= $block->getChildHtml('form_before') ?>
+        <?= $block->getChildHtml('cart-items') ?>
+        <?= $block->getChildHtml('checkout_cart_widget') ?>
+    </div>
+    <div class="card lg:w-80 2xl:w-96 lg:sticky lg:top-4">
+        <h2 class="text-lg font-bold"><?= $escaper->escapeHtml(__('Summary')) ?></h2>
+        <?= $block->getChildHtml('cart.summary') ?>
+    </div>
+</div>
+<script>
+    (() => {
+        const btn = document.querySelector('[data-cart-item-update]');
+        const form = btn && btn.form;
+        if (!form || !form.requestSubmit) return;
+        btn.hidden = true;
+        let t;
+        form.addEventListener('change', (e) => {
+            if (!e.target.matches('input[name$="[qty]"]') || !e.target.checkValidity()) return;
+            clearTimeout(t);
+            t = setTimeout(() => form.requestSubmit(btn), 400); // after the last click on the stepper, not every one
+        });
+    })();
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>

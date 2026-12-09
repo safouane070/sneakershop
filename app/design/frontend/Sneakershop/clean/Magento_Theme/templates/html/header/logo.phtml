@@ -1,0 +1,11 @@
+<?php
+declare(strict_types=1);
+
+/** @var \Magento\Theme\Block\Html\Header\Logo $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<a class="ss-logo inline-flex items-center gap-2" href="<?= $escaper->escapeUrl($block->getUrl('')) ?>"
+   aria-label="<?= $escaper->escapeHtmlAttr(__('Go to Home page')) ?>">
+    <span aria-hidden="true" class="inline-block size-2.5 rounded-full bg-accent"></span>
+    Sneakershop
+</a>

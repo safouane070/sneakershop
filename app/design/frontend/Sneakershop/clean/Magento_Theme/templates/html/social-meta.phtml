@@ -1,0 +1,25 @@
+<?php
+/**
+ * Open Graph tags for link previews (WhatsApp, socials), plus hreflang, canonical and Product data for search engines.
+ */
+declare(strict_types=1);
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Sneakershop\Catalog\ViewModel\SocialMeta $meta */
+$meta = $block->getData('social_meta');
+/** @var \Sneakershop\Catalog\ViewModel\Seo $seo */
+$seo = $block->getData('seo');
+?>
+<?php foreach ($meta->tags() as $property => $content): ?>
+<meta property="<?= $escaper->escapeHtmlAttr($property) ?>" content="<?= $escaper->escapeHtmlAttr($content) ?>">
+<?php endforeach; ?>
+<?php foreach ($seo->alternates() as $lang => $href): ?>
+<link rel="alternate" hreflang="<?= $escaper->escapeHtmlAttr($lang) ?>" href="<?= $escaper->escapeUrl($href) ?>">
+<?php endforeach; ?>
+<?php if ($canonical = $seo->canonical()): ?>
+<link rel="canonical" href="<?= $escaper->escapeUrl($canonical) ?>">
+<?php endif; ?>
+<?php if ($json = $seo->productJson()): ?>
+<script type="application/ld+json"><?= /* @noEscape json_encode with JSON_HEX_TAG */ $json ?></script>
+<?php endif; ?>

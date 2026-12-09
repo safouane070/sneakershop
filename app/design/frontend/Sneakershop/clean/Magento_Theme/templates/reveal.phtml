@@ -1,0 +1,34 @@
+<?php
+declare(strict_types=1);
+
+/** @var \Hyva\Theme\ViewModel\HyvaCsp $hyvaCsp */
+?>
+<script>
+    (() => {
+        if (!('IntersectionObserver' in window)) return;
+        document.documentElement.classList.add('js-reveal');
+        // Elements entering in the same frame get a short 60ms stagger (Emil: 30–80ms).
+        const io = new IntersectionObserver((entries) => {
+            entries.filter(e => e.isIntersecting).forEach((e, i) => {
+                e.target.style.transitionDelay = `${Math.min(i, 5) * 60}ms`;
+                e.target.classList.add('is-in');
+                io.unobserve(e.target);
+            });
+        }, { rootMargin: '0px 0px -8% 0px' });
+        const init = () => {
+            document.querySelectorAll('[data-reveal]:not(.is-in)').forEach(el => io.observe(el));
+        };
+        document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', init) : init();
+    })();
+    // Product photos settle in once loaded instead of popping into an empty stone box (CSS: .js-img).
+    (() => {
+        const mark = (e) => e.target.tagName === 'IMG' && e.target.classList.add('is-loaded');
+        document.addEventListener('load', mark, true);
+        document.addEventListener('error', mark, true); // a broken photo still shows its alt text
+        const done = () => document.querySelectorAll('.ss-card__media img').forEach((i) => i.complete && i.classList.add('is-loaded'));
+        done(); // already there before this ran: shown as is, no animation
+        document.documentElement.classList.add('js-img');
+        document.addEventListener('DOMContentLoaded', done);
+    })();
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>

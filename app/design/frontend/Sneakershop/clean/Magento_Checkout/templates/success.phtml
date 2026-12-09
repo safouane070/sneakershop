@@ -1,0 +1,76 @@
+<?php
+/**
+ * Thank-you page: the last screen of the journey, so it carries the shop's own look.
+ * The thanks set large, the day it arrives, the order in short, one way on; the pair settles in beside it.
+ */
+declare(strict_types=1);
+
+/** @var \Magento\Checkout\Block\Onepage\Success $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Sneakershop\Catalog\ViewModel\ThankYou $thanks */
+$thanks = $block->getData('thanks');
+$order = $thanks->order();
+$lines = $order->getId() ? $thanks->lines() : [];
+$name = $thanks->firstName();
+$words = explode(' ', (string)($name !== '' ? __('Bedankt, %1.', $name) : __('Bedankt voor je bestelling.')));
+?>
+<section class="ss-thanks" aria-labelledby="ss-thanks-title">
+    <div class="ss-thanks__text">
+        <h1 id="ss-thanks-title" class="ss-thanks__title">
+            <?php foreach ($words as $i => $word): ?><span class="ss-mask"><span class="ss-word" style="--i:<?= (int)$i ?>"><?= $escaper->escapeHtml($word) ?></span></span> <?php endforeach; ?>
+        </h1>
+        <?php if ($block->getOrderId()): ?>
+            <p class="ss-thanks__when ss-rise" style="--i:4">
+                <?= $escaper->escapeHtml(__('Je pakket komt %1.', '<strong>' . $escaper->escapeHtml($thanks->deliveryDay()) . '</strong>'), ['strong']) ?>
+            </p>
+            <p class="ss-thanks__meta ss-rise" style="--i:5">
+                <?php if ($block->getCanViewOrder()): ?>
+                    <?= $escaper->escapeHtml(__('Bestelnummer %1', '<a class="underline underline-offset-4" href="' . $escaper->escapeUrl($block->getViewOrderUrl()) . '">' . $escaper->escapeHtml($block->getOrderId()) . '</a>'), ['a']) ?>
+                <?php else: ?>
+                    <?= $escaper->escapeHtml(__('Bestelnummer %1', $block->getOrderId())) ?>
+                <?php endif; ?>
+                <?php if ($order->getCustomerEmail()): ?>
+                    <br><?= $escaper->escapeHtml(__('De bevestiging en de track & trace komen naar %1.', $order->getCustomerEmail())) ?>
+                <?php endif; ?>
+            </p>
+        <?php endif; ?>
+
+        <?= $block->getAdditionalInfoHtml() ?>
+
+        <div class="ss-thanks__actions ss-rise" style="--i:6">
+            <a class="ss-btn" href="<?= $escaper->escapeUrl($block->getContinueUrl()) ?>">
+                <?= $escaper->escapeHtml(__('Verder winkelen')) ?>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+        </div>
+        <?= $block->getChildHtml('checkout.registration') ?>
+
+        <?php if ($lines): ?>
+            <div class="ss-thanks__order ss-rise" style="--i:8">
+                <h2 class="ss-thanks__h2"><?= $escaper->escapeHtml(__('Je bestelling')) ?></h2>
+                <ul>
+                    <?php foreach ($lines as $line): ?>
+                        <li class="ss-thanks__line">
+                            <?php if ($line['img']): ?><span class="ss-thanks__thumb"><img src="<?= $escaper->escapeUrl($line['img']) ?>" alt="" width="64" height="80" loading="lazy"></span><?php endif; ?>
+                            <span class="min-w-0">
+                                <span class="block font-medium"><?= $escaper->escapeHtml($line['name']) ?></span>
+                                <span class="block ss-small ss-muted"><?= $escaper->escapeHtml($line['meta']) ?></span>
+                            </span>
+                            <span class="ss-thanks__price"><?= $escaper->escapeHtml($line['price']) ?></span>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+                <dl class="ss-thanks__total">
+                    <div><dt><?= $escaper->escapeHtml(__('Verzending')) ?></dt><dd><?= $escaper->escapeHtml((float)$order->getShippingInclTax() > 0 ? $order->formatPriceTxt($order->getShippingInclTax()) : __('Gratis')) ?></dd></div>
+                    <div class="is-total"><dt><?= $escaper->escapeHtml(__('Totaal')) ?></dt><dd><?= $escaper->escapeHtml($order->formatPriceTxt($order->getGrandTotal())) ?></dd></div>
+                </dl>
+            </div>
+        <?php endif; ?>
+    </div>
+
+    <?php if ($lines && $lines[0]['img']): ?>
+        <div class="ss-thanks__media" aria-hidden="true">
+            <img src="<?= $escaper->escapeUrl($lines[0]['img']) ?>" alt="" width="640" height="800">
+        </div>
+    <?php endif; ?>
+</section>

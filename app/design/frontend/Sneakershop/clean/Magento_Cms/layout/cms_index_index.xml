@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="1column" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <update handle="catalog_list_item"/>
+    <head>
+        <title>Runners, klassiekers en archiefmodellen</title>
+    </head>
+    <body>
+        <referenceBlock name="page.main.title" remove="true"/>
+        <referenceBlock name="cms_page" remove="true"/>
+        <referenceContainer name="content">
+            <block name="sneakershop.home" template="Magento_Cms::home.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

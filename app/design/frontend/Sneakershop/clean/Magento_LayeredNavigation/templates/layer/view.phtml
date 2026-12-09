@@ -1,0 +1,132 @@
+<?php
+/**
+ * Filters (Hyvä's layered navigation, reworked): every group open on desktop; on a phone one button
+ * with the number of active filters opens a full-screen sheet that ends in "show N pairs".
+ */
+
+declare(strict_types=1);
+
+use Hyva\Theme\Model\ViewModelRegistry;
+use Hyva\Theme\ViewModel\HyvaCsp;
+use Hyva\Theme\ViewModel\LucideIcons;
+use Magento\Framework\Escaper;
+use Magento\LayeredNavigation\Block\Navigation;
+
+// phpcs:disable Generic.Files.LineLength.TooLong
+
+/** @var Navigation $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+/** @var HyvaCsp $hyvaCsp */
+
+/** @var LucideIcons $lucideIcons */
+$lucideIcons = $viewModels->require(LucideIcons::class);
+$active = count($block->getLayer()->getState()->getFilters());
+$total = (int)$block->getLayer()->getProductCollection()->getSize();
+?>
+
+<?php if ($block->canShowBlock()): ?>
+    <div
+        role="region"
+        aria-label="<?= $escaper->escapeHtmlAttr(__('Product filters')) ?>"
+        class="ss-filters"
+        x-data="initLayeredNavigation"
+        x-bind="eventListeners"
+    >
+        <h2
+            id="filters-heading"
+            class="block-title"
+        >
+            <button
+                type="button"
+                @click="toggleBlockOpen"
+                class="group block-title flex items-center justify-between w-full text-start md:cursor-text md:select-text"
+                aria-controls="filters-content"
+                :aria-expanded="blockOpen"
+                :disabled="isNotMobile"
+            >
+                <span class="ss-filters__title">
+                    <?= $escaper->escapeHtml(__('Filteren')) ?>
+                    <?php if ($active): ?><span class="ss-filters__badge"><?= (int)$active ?></span><?php endif; ?>
+                </span>
+                <span class="ss-filters__icon md:hidden" x-ref="LayeredNavigationMobileToggleIcon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+                </span>
+            </button>
+        </h2>
+        <div
+            id="filters-content"
+            class="block-content filter-content ss-filters__sheet hidden md:block data-[open=true]:block"
+            :data-open="blockOpen"
+        >
+            <div class="ss-filters__sheethead md:hidden">
+                <p class="ss-filters__title"><?= $escaper->escapeHtml(__('Filteren')) ?></p>
+                <button type="button" class="ss-round" @click="toggleBlockOpen" aria-label="<?= $escaper->escapeHtmlAttr(__('Sluiten')) ?>">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                </button>
+            </div>
+            <?= $block->getChildHtml('state') ?>
+            <a
+                href="#product-list"
+                class="sr-only focus:not-sr-only btn btn-primary flex"
+            >
+                <?= $escaper->escapeHtml(__('Skip to product list')) ?>
+            </a>
+            <?php foreach ($block->getFilters() as $filter): ?>
+                <?php // a group with one option filters nothing (Merk on a brand page, Categorie under Merken repeats Merk)
+                if ($filter->getItemsCount() > 1 && !($filter->getRequestVar() === 'cat' && (int)$block->getLayer()->getCurrentCategory()->getId() === 9)): ?>
+                    <details class="group filter-option ss-fgroup" open>
+                        <summary class="filter-options-title">
+                            <h3><?= $escaper->escapeHtml(__($filter->getName())) ?><span class="sr-only"> <?= $escaper->escapeHtml(__('filter')) ?></span></h3>
+                            <?= $lucideIcons->chevronDownHtml('transition-transform group-open:rotate-180', 18, 18, ["aria-hidden" => "true"]); ?>
+                        </summary>
+                        <div class="filter-options-content">
+                            <?= /* @noEscape */ $block->getChildBlock('renderer')->setFilterTitle($filter->getName())->render($filter); ?>
+                        </div>
+                    </details>
+                <?php endif; ?>
+            <?php endforeach; ?>
+            <div class="ss-filters__sheetfoot md:hidden">
+                <button type="button" class="ss-btn w-full" @click="toggleBlockOpen">
+                    <?= $escaper->escapeHtml($total === 1 ? __('Toon 1 paar') : __('Toon %1 paren', $total)) ?>
+                </button>
+            </div>
+        </div>
+    </div>
+    <script>
+        function initLayeredNavigation() {
+            return {
+                isMobile: false,
+                blockOpen: false,
+                init() {
+                    this.checkIsMobileResolution();
+                },
+                isNotMobile() {
+                    return !this.isMobile;
+                },
+                toggleBlockOpen() {
+                    this.blockOpen = !this.blockOpen;
+                },
+                checkIsMobileResolution() {
+                    const mobileElement = this.$refs.LayeredNavigationMobileToggleIcon;
+                    this.isMobile = mobileElement
+                        ? getComputedStyle(mobileElement).display !== "none"
+                        : window.matchMedia('(max-width: 767px)').matches; // Fallback to `md` breakpoint
+                },
+                eventListeners: {
+                    ['@resize.window.debounce']() {
+                        this.checkIsMobileResolution();
+                    },
+                    ['@visibilitychange.window.debounce']() {
+                        this.checkIsMobileResolution();
+                    }
+                }
+            }
+        }
+
+        window.addEventListener('alpine:init', () => {
+            Alpine.data('initLayeredNavigation', initLayeredNavigation)
+        }, { once: true })
+    </script>
+    <?php $hyvaCsp->registerInlineScript() ?>
+<?php endif; ?>

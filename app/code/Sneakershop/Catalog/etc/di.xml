@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- global, not frontend: the checkout summary's totals come through the REST API.
+         sortOrder 10, below the configurable plugin (50): this after-plugin then sees the size already added -->
+    <type name="Magento\Catalog\Helper\Product\Configuration">
+        <plugin name="sneakershop_colour_option" type="Sneakershop\Catalog\Plugin\ColourOption" sortOrder="10"/>
+    </type>
+</config>

@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="product.info.review" remove="true"/>
+        <referenceBlock name="product.info.quantity" remove="true"/>
+        <referenceBlock name="product.info.addtowishlist" remove="true"/>
+        <referenceBlock name="product.info.addtocompare" remove="true"/>
+        <referenceBlock name="product.info.details" remove="true"/>
+        <!-- the name is the h1 inside the info column; the page title would be a second h1 -->
+        <referenceBlock name="page.main.title" remove="true"/>
+        <!-- Sneakershop_Catalog's SocialMeta writes the Open Graph tags for every page -->
+        <referenceBlock name="opengraph.general" remove="true"/>
+        <referenceContainer name="content">
+            <block class="Magento\Framework\View\Element\Template" name="ss.product.more" after="-"
+                   template="Magento_Catalog::product/view/more.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

@@ -1,0 +1,12 @@
+{
+    "sneakershop_review_fit": {
+        "column": {
+            "review_id": true,
+            "fit": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "SNEAKERSHOP_REVIEW_FIT_REVIEW_ID_REVIEW_REVIEW_ID": true
+        }
+    }
+}

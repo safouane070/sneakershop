@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="head.additional">
+            <block name="sneakershop.reveal" template="Magento_Theme::reveal.phtml"/>
+            <block name="sneakershop.latin.digits" template="Magento_Theme::latin-digits.phtml"/>
+            <block name="sneakershop.social" template="Magento_Theme::html/social-meta.phtml">
+                <arguments>
+                    <argument name="social_meta" xsi:type="object">Sneakershop\Catalog\ViewModel\SocialMeta</argument>
+                    <argument name="seo" xsi:type="object">Sneakershop\Catalog\ViewModel\Seo</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+        <referenceContainer name="before.body.end">
+            <block name="sneakershop.quick.add" template="Magento_Theme::quick-add.phtml"/>
+        </referenceContainer>
+        <referenceBlock name="header.compare" remove="true"/>
+        <referenceBlock name="header-content">
+            <block name="ss.lang" template="Magento_Store::lang.phtml"/>
+            <block name="ss.search" template="Magento_Search::search.phtml"/>
+        </referenceBlock>
+    </body>
+</page>

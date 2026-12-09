@@ -1,0 +1,10 @@
+/vendor/
+/generated/
+/var/
+/pub/
+/app/etc/env.php
+auth.json
+ADMIN-LOGIN.txt
+node_modules/
+.ddev/.*
+.ddev/db_snapshots/

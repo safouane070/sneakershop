@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <!-- the category name lives in the colour band below -->
+        <referenceBlock name="page.main.title" remove="true"/>
+        <referenceContainer name="columns.top">
+            <block class="Magento\Catalog\Block\Category\View" name="ss.category.hero" before="-"
+                   template="Magento_Catalog::category/hero.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

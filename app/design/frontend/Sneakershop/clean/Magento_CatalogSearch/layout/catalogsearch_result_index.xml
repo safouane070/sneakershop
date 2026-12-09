@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <!-- endless query URLs with thin, repeated content: followed, never indexed -->
+        <meta name="robots" content="NOINDEX,FOLLOW"/>
+    </head>
+    <body>
+        <!-- "Related search terms" mostly repeats the product name that was searched; "Did you mean" stays -->
+        <referenceBlock name="search_recommendations" remove="true"/>
+    </body>
+</page>

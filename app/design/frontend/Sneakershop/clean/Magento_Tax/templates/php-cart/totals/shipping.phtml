@@ -1,0 +1,16 @@
+<?php
+/**
+ * Shipping row of the cart totals. Replaces the tax module's, which hides the row until a method is chosen: every order
+ * ships free, so the row says so from the start; a chosen paid method would show its price.
+ */
+declare(strict_types=1);
+
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<template x-if="segment.code === 'shipping' && quoteData.is_virtual === 0">
+    <div :class="wrapperClass">
+        <div><?= $escaper->escapeHtml(__('Verzending')) ?></div>
+        <div class="justify-self-end font-medium text-ink"
+             x-text="segment.value > 0 ? hyva.formatPrice(segment.value) : '<?= $escaper->escapeJs(__('Gratis')) ?>'"></div>
+    </div>
+</template>

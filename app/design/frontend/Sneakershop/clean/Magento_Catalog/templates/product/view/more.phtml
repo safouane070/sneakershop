@@ -1,0 +1,67 @@
+<?php
+/**
+ * A row of product cards. On a product page: same brand first, then the rest of the shop.
+ * Without a product (empty cart, 404): the newest pairs.
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\Model\ViewModelRegistry;
+use Hyva\Theme\ViewModel\ProductList;
+use Hyva\Theme\ViewModel\ProductPage;
+use Magento\Catalog\Helper\Image as ImageHelper;
+use Magento\Catalog\Model\Product\Visibility;
+
+// phpcs:disable Magento2.Templates.ThisInTemplate.FoundHelper
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+
+$product = $viewModels->require(ProductPage::class)->getProduct();
+$list = $viewModels->require(ProductList::class)
+    ->addFilter('type_id', 'configurable')
+    ->addFilter('visibility', [Visibility::VISIBILITY_IN_CATALOG, Visibility::VISIBILITY_BOTH], 'in')
+    ->setPageSize(40);
+if ($product) {
+    $brand = (string)$product->getData('sneaker_brand');
+    $items = $list->addFilter('entity_id', (int)$product->getId(), 'neq')->getItems();
+    // Same brand first, a different model before a second colour of the same model.
+    usort($items, fn($a, $b) => [(string)$a->getData('sneaker_brand') !== $brand, $a->getName() === $product->getName()]
+        <=> [(string)$b->getData('sneaker_brand') !== $brand, $b->getName() === $product->getName()]);
+    $items = array_slice($items, 0, 8);
+    $sameBrand = count(array_filter($items, fn($x) => (string)$x->getData('sneaker_brand') === $brand));
+    // only promise "more of this brand" when the row really is mostly that brand
+    $title = $sameBrand >= 4 ? __('Meer van %1', $brand) : __('Ook iets voor jou');
+} else {
+    $items = array_slice($list->addDescendingSortOrder('entity_id')->getItems(), 0, 8);
+    $title = __('Nieuw binnen');
+}
+if (!$items) {
+    return;
+}
+$img = $this->helper(ImageHelper::class);
+$money = $this->helper(\Magento\Framework\Pricing\Helper\Data::class);
+?>
+<section class="ss-more" aria-labelledby="ss-more-title">
+    <h2 id="ss-more-title" class="ss-h2 ss-head"><?= $escaper->escapeHtml($title) ?></h2>
+    <div class="ss-rail">
+        <?php foreach ($items as $x):
+            $final = (float)$x->getPriceInfo()->getPrice('final_price')->getAmount()->getValue();
+            $regular = (float)$x->getPriceInfo()->getPrice('regular_price')->getAmount()->getValue(); ?>
+            <div class="ss-rail__item ss-cardwrap">
+                <a class="ss-card ss-pcard" href="<?= $escaper->escapeUrl($x->getProductUrl()) ?>">
+                    <span class="ss-card__media" data-brand="<?= $escaper->escapeHtmlAttr($x->getData('sneaker_brand')) ?>">
+                        <?php if ($final < $regular - 0.001): ?><span class="ss-tag"><?= $escaper->escapeHtml(__('Sale')) ?></span><?php endif; ?>
+                        <img src="<?= $escaper->escapeUrl($img->init($x, 'category_page_grid')->getUrl()) ?>" alt="<?= $escaper->escapeHtmlAttr($x->getData('sneaker_brand') . ' ' . $x->getName() . ' ' . $x->getData('colorway')) ?>" width="640" height="800" loading="lazy">
+                    </span>
+                    <span class="ss-pcard__body">
+                        <span class="ss-pcard__name"><?= $escaper->escapeHtml($x->getName()) ?></span>
+                        <span class="ss-pcard__price"><?php if ($final < $regular - 0.001): ?><s><?= /* @noEscape */ $money->currency($regular, true, false) ?></s> <?php endif; ?><?= /* @noEscape */ $money->currency($final, true, false) ?></span>
+                        <span class="ss-pcard__meta"><?= $escaper->escapeHtml($x->getData('sneaker_brand') . ' · ' . $x->getData('colorway')) ?></span>
+                    </span>
+                </a>
+                <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)->setTemplate('Magento_Catalog::product/list/quick-add.phtml')->setData('product', $x)->toHtml() ?>
+            </div>
+        <?php endforeach; ?>
+    </div>
+</section>

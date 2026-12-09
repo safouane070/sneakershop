@@ -1,0 +1,54 @@
+<?php
+/**
+ * Language picker in the header: the flag of the current language, a list of all nine (the Koobs set).
+ */
+declare(strict_types=1);
+
+use Hyva\Theme\ViewModel\StoreSwitcher;
+use Magento\Store\ViewModel\SwitcherUrlProvider;
+
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Hyva\Theme\Model\ViewModelRegistry $viewModels */
+/** @var \Hyva\Theme\ViewModel\HyvaCsp $hyvaCsp */
+
+$switcher = $viewModels->require(StoreSwitcher::class);
+$urls = $viewModels->require(SwitcherUrlProvider::class);
+$stores = $switcher->getStores();
+if (count($stores) < 2) {
+    return;
+}
+$current = $switcher->getStore();
+// store codes are the language codes (nl, en, de, ...), the flags are named the same
+$flag = fn($store) => $escaper->escapeUrl($block->getViewFileUrl('images/flags/' . $store->getCode() . '.png'));
+$short = fn($store) => strtoupper($store->getCode());
+?>
+<details class="ss-lang" data-lang>
+    <summary class="ss-lang__btn" aria-label="<?= $escaper->escapeHtmlAttr(__('Taal kiezen') . ': ' . $current->getName()) ?>">
+        <img src="<?= $flag($current) ?>" alt="" width="20" height="14">
+        <span aria-hidden="true"><?= $escaper->escapeHtml($short($current)) ?></span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <ul class="ss-lang__list">
+        <?php foreach ($stores as $store): $code = $short($store); ?>
+            <li>
+                <a href="<?= $escaper->escapeUrl($store->getId() == $current->getId() ? '#' : $urls->getTargetStoreRedirectUrl($store)) ?>"
+                   lang="<?= $escaper->escapeHtmlAttr(strtolower($code)) ?>"
+                   <?= $store->getId() == $current->getId() ? 'aria-current="true"' : '' ?>>
+                    <img src="<?= $flag($store) ?>" alt="" width="20" height="14" loading="lazy">
+                    <?= $escaper->escapeHtml($store->getName()) ?>
+                </a>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</details>
+<script>
+    (() => {
+        const box = document.querySelector('[data-lang]');
+        if (!box) return;
+        document.addEventListener('click', (e) => { if (box.open && !box.contains(e.target)) box.open = false; });
+        box.addEventListener('keydown', (e) => { if (e.key === 'Escape' && box.open) { box.open = false; box.querySelector('summary').focus(); } });
+        box.querySelector('[aria-current]').addEventListener('click', (e) => { e.preventDefault(); box.open = false; });
+    })();
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>

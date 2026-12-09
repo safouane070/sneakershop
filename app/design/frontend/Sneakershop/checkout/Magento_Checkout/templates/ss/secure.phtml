@@ -1,0 +1,17 @@
+<?php
+/**
+ * Checkout header, right side: the way back to the cart, and the reassurance that this is the payment part.
+ */
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<div class="ss-co-head">
+    <a class="ss-co-back" href="<?= $escaper->escapeUrl($block->getUrl('checkout/cart')) ?>">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        <span><?= $escaper->escapeHtml(__('Winkelwagen')) ?></span>
+    </a>
+    <span class="ss-co-secure">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        <span><?= $escaper->escapeHtml(__('Veilig afrekenen')) ?></span>
+    </span>
+</div>

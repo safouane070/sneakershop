@@ -1,0 +1,15 @@
+<?php
+/**
+ * The shop's ink band under the checkout: who to ask, and the wordmark the rest of the site ends on.
+ */
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<footer class="ss-co-foot">
+    <div class="ss-co-foot__help">
+        <p><?= $escaper->escapeHtml(__('Vragen over je bestelling?')) ?></p>
+        <p><a href="mailto:service@sneakershop.nl">service@sneakershop.nl</a></p>
+        <p class="ss-co-foot__muted"><?= $escaper->escapeHtml(__('Maandag tot zaterdag, 9:00 tot 18:00')) ?></p>
+    </div>
+    <p class="ss-co-foot__mark" aria-hidden="true">Sneakershop</p>
+</footer>

@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <!-- How a pair fits, per review: 1 runs small, 2 true to size, 3 runs large. Not a Magento rating, which would
+         be averaged into the stars. -->
+    <table name="sneakershop_review_fit" resource="default" engine="innodb" comment="Fit answer per review">
+        <column xsi:type="bigint" name="review_id" unsigned="true" nullable="false" identity="false"/>
+        <column xsi:type="smallint" name="fit" unsigned="true" nullable="false"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="review_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="SNEAKERSHOP_REVIEW_FIT_REVIEW_ID_REVIEW_REVIEW_ID"
+                    table="sneakershop_review_fit" column="review_id" referenceTable="review" referenceColumn="review_id"
+                    onDelete="CASCADE"/>
+    </table>
+</schema>
