@@ -1,0 +1,4 @@
+*.phtml linguist-language=PHP
+app/design/frontend/Sneakershop/clean/web/css/styles.css linguist-generated
+app/design/frontend/Sneakershop/clean/web/tailwind/generated/** linguist-generated
+app/design/frontend/Sneakershop/clean/web/fonts/generated/** linguist-generated
