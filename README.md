@@ -4,6 +4,9 @@ Een sneakerwinkel op **Magento 2.4** met een eigen **Hyvä**-thema (Tailwind CSS
 
 **[Bekijk de demovideo (42 s)](docs/demo-sneakershop.webm)**: van de opening van de homepagina tot de checkout.
 
+[demo-sneakershop.webm](https://github.com/user-attachments/assets/3762924f-7a8b-48d4-8623-fb96f548cd27)
+
+
 ![De homepagina: elk paar op een eigen kleurvlak, de modelnaam groot erachter](docs/img/02-hero.png)
 
 ## Wat er in zit
