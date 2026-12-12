@@ -2,8 +2,7 @@
 
 Een sneakerwinkel op **Magento 2.4** met een eigen **Hyvä**-thema (Tailwind CSS, Alpine.js): van homepagina tot testbetaling, in negen talen, getest met Playwright.
 
-<!-- Video: open deze README op GitHub in de editor en sleep docs/demo-sneakershop.webm hierheen.
-     GitHub zet er dan een link neer die in de pagina afspeelt. Daarna mag het bestand uit docs/ weg. -->
+**[Bekijk de demovideo (42 s)](docs/demo-sneakershop.webm)**: van de opening van de homepagina tot de checkout.
 
 ![De homepagina: elk paar op een eigen kleurvlak, de modelnaam groot erachter](docs/img/02-hero.png)
 
