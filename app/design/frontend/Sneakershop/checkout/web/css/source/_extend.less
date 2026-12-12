@@ -4,7 +4,7 @@
 
 // ---- tokens (same values as the Hyvä theme's tailwind-source.css)
 @ss-ink: #16161A;
-@ss-muted: #6E6D69;
+@ss-muted: #66655F; // same grey as the shop: AA on stone too
 @ss-bg: #FAFAF8;
 @ss-stone: #F0EFEC;
 @ss-line: rgba(22, 22, 26, .12);
@@ -263,7 +263,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: @ss-ink; }
 @media (max-width: 767px) {
     @ss-g: 16px;
     .page-header .header.content { padding: 16px @ss-g; }
-    .ss-co-back span { display: none; }
+    .ss-co-back span { .lib-visually-hidden(); } // hidden from sight only: the link keeps its name for screen readers
     .ss-co-head { gap: 16px; font-size: 14px; }
     .page-main { padding: 0 @ss-g; }
     .ss-co-title { margin: 16px 0 20px; }

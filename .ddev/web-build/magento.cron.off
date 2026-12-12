@@ -1,0 +1,3 @@
+# Magento's cron, every minute, as in production: indexers, emails and the queue consumers
+# (among them inventory.reservations.updateSalabilityStatus, which marks a sold-out size as sold out).
+* * * * * cd /var/www/html && /usr/bin/php bin/magento cron:run 2>&1 | grep -v "Ran jobs by schedule" >> /var/www/html/var/log/magento.cron.log

@@ -1,0 +1,3 @@
+# Magento cron is OFF to spare the laptop (it ran every minute). The add-on needs at least one .cron file, so this one stays.
+# Run it by hand when needed:   ddev exec bin/magento cron:run
+# Always on again: replace this file with magento.cron.off (rename it to magento.cron) and run `ddev restart`.

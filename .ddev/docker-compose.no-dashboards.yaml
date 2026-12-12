@@ -1,0 +1,5 @@
+# OpenSearch Dashboards (a search admin UI, ~0.5-1 GB) is not needed by the shop: only start it on request.
+# Back on: delete this file and run `ddev restart`.
+services:
+  opensearch-dashboards:
+    profiles: ["dashboards"]

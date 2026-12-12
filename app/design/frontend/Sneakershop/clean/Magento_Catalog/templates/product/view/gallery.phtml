@@ -1,5 +1,6 @@
 <?php
-// Sneakershop: copy of Hyvä 1.4 gallery.phtml, only change: aria-label on the lightbox close button (search "closeLightbox").
+// Sneakershop: copy of Hyvä 1.4 gallery.phtml. Changes: aria-label on the lightbox close button (search "closeLightbox"),
+// and the pointer zoom script at the end (search "ss-zoom").
 /**
  * Hyvä Themes - https://hyva.io
  * Copyright © Hyvä Themes. All rights reserved.
@@ -592,5 +593,24 @@ $captionCssClasses = 'absolute bottom-2 text-sm py-1 px-2 rounded bg-gray-200/60
     }
 
     window.addEventListener('alpine:init', () => Alpine.data('initGallery', initGallery), { once: true })
+
+    // Sneakershop: a mouse zooms into the large photo right under the pointer; a click still opens the lightbox.
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        document.addEventListener('pointerover', (e) => {
+            const btn = e.target.closest && e.target.closest('#gallery [data-track] button[data-img-src]');
+            if (!btn || btn.dataset.mediaType !== 'image' || btn.querySelector('.ss-zoom')) return;
+            const z = document.createElement('span');
+            z.className = 'ss-zoom';
+            z.setAttribute('aria-hidden', 'true');
+            const big = new Image();
+            big.onload = () => { z.style.backgroundImage = `url("${big.src}")`; z.classList.add('is-ready'); };
+            big.src = btn.dataset.imgSrc;
+            btn.append(z);
+            btn.addEventListener('pointermove', (m) => {
+                const r = btn.getBoundingClientRect();
+                z.style.backgroundPosition = `${(m.clientX - r.left) / r.width * 100}% ${(m.clientY - r.top) / r.height * 100}%`;
+            });
+        });
+    }
 </script>
 <?php $hyvaCsp->registerInlineScript() ?>

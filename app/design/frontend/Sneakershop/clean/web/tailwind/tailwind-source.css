@@ -33,7 +33,7 @@
 @theme {
     --font-sans: var(--font-satoshi);
     --color-ink: #16161A;
-    --color-ink-muted: #6E6D69;
+    --color-ink-muted: #66655F; /* 5.0:1 on stone, 5.5:1 on the page (was #6E6D69: 4.49 on stone, under AA) */
     --color-fg: var(--color-ink);
     --color-fg-secondary: var(--color-ink-muted);
     --color-bg: #FAFAF8;

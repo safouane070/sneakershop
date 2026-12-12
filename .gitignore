@@ -1,10 +1,33 @@
-/vendor/
-/generated/
-/var/
-/pub/
-/app/etc/env.php
+# Secrets and local machine files: never in the repository
+app/etc/env.php
 auth.json
+.env
+.env.*
 ADMIN-LOGIN.txt
-node_modules/
-.ddev/.*
+*.pem
+*.key
+*.sql
+*.sql.gz
 .ddev/db_snapshots/
+.ddev/.*
+
+# Installed and generated: rebuilt from composer.lock / package-lock.json
+vendor/
+generated/
+var/
+pub/static/
+pub/media/
+node_modules/
+app/design/frontend/Sneakershop/clean/web/tailwind/generated/
+
+# Test output
+test-results/
+playwright-report/
+lighthouse-report/
+.lighthouseci/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

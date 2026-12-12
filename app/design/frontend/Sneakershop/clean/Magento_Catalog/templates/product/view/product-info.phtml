@@ -35,7 +35,7 @@ $siblings = $viewModels->require(ProductList::class)
 $imageHelper = $this->helper(ImageHelper::class);
 ?>
 <div class="ss-pdp">
-    <h1 class="text-[clamp(2rem,3.2vw,2.75rem)] font-medium leading-[1.05] tracking-[-0.03em]">
+    <h1 class="text-[clamp(2.25rem,3.8vw,3.75rem)] font-medium leading-[.98] tracking-[-0.04em] text-balance">
         <?= $escaper->escapeHtml($product->getName()) ?>
     </h1>
     <?php if ($colorway): ?>
@@ -278,6 +278,24 @@ $imageHelper = $this->helper(ImageHelper::class);
             if (picked) { real.click(); return; }
             document.getElementById('product_addtocart_form').scrollIntoView({ behavior: 'smooth', block: 'center' });
         });
+    })();
+
+    // Your size, once: the size picked here, on the home page or in a category ('ss-size') is ready on every pair that has it in stock.
+    (() => {
+        const form = document.getElementById('product_addtocart_form');
+        if (!form) return;
+        form.addEventListener('change', (e) => {
+            const label = e.target.name?.startsWith('super_attribute') && e.target.dataset.optionLabel;
+            if (label && e.isTrusted) try { localStorage.setItem('ss-size', label); } catch (err) {}
+        });
+        let size = ''; try { size = localStorage.getItem('ss-size') || ''; } catch (err) {}
+        if (!size) return;
+        // after Alpine has bound the swatches (their disabled state comes from it)
+        document.addEventListener('alpine:initialized', () => setTimeout(() => {
+            if (form.querySelector('input[name^="super_attribute"]:checked')) return;
+            const input = form.querySelector(`input[name^="super_attribute"][data-option-label="${CSS.escape(size)}"]:not(:disabled)`);
+            input && input.click();
+        }), { once: true });
     })();
 
     // Add to cart without leaving the page: the cart drawer slides in with the new pair.

@@ -128,7 +128,8 @@ uksort($fresh, fn($a, $b) => $turn[$a] <=> $turn[$b]);
             </span>
         </div>
         <div class="ss-hero__stage" aria-hidden="true">
-            <span class="ss-hero__word" data-hero-word style="--len:<?= strlen($h['word']) ?>"><?= $escaper->escapeHtml($h['word']) ?></span>
+            <span class="ss-hero__word" data-hero-word style="--len:<?= strlen($h['word']) ?>"><?php /* letters in the markup, so the first rise is pure CSS and never waits on the script */
+                foreach (mb_str_split($h['word']) as $k => $c): ?><span class="ss-hero__letter" style="--k:<?= (int) $k ?>"><?= $c === ' ' ? '&nbsp;' : $escaper->escapeHtml($c) ?></span><?php endforeach; ?></span>
         </div>
         <div class="ss-hero__shoe" data-tilt>
             <div class="ss-hero__float">
@@ -258,18 +259,6 @@ uksort($fresh, fn($a, $b) => $turn[$a] <=> $turn[$b]);
         </div>
     </section>
 
-    <!-- One full-width photograph of where sneakers live -->
-    <section class="ss-band" aria-labelledby="ss-band-title">
-        <img src="<?= $img('mood/court.webp') ?>" srcset="<?= $img('mood/court-sm.webp') ?> 1280w, <?= $img('mood/court.webp') ?> 2560w" sizes="100vw"
-             alt="<?= $escaper->escapeHtmlAttr(__('Basketbalveld aan zee bij zonsondergang, met palmbomen')) ?>" width="2560" height="1123" loading="lazy">
-        <div class="ss-band__text">
-            <h2 id="ss-band-title" class="ss-band__title" data-reveal><?= $escaper->escapeHtml(__('Van de court tot de stoep')) ?></h2>
-            <p class="ss-band__lead" data-reveal style="--d:1"><?= $escaper->escapeHtml(__('Basketbal, hardlopen of gewoon de stad in: elk paar hier is gemaakt om gedragen te worden.')) ?></p>
-            <a class="ss-btn ss-btn--light" href="<?= $escaper->escapeUrl($cat->url(C::LIFESTYLE)) ?>" data-reveal style="--d:2"><?= $escaper->escapeHtml(__('Shop %1', __('Lifestyle'))) ?> <?= /* @noEscape */ $arrow ?></a>
-        </div>
-    </section>
-
-    <p class="ss-wrap ss-credits"><?= $escaper->escapeHtml(__("Sfeerfoto's: %1, via Unsplash (CC0).", 'Matteo Paganelli')) ?></p>
 </div>
 <script>
     (() => {
@@ -294,11 +283,11 @@ uksort($fresh, fn($a, $b) => $turn[$a] <=> $turn[$b]);
             const rise = (delay = 0) => [...word.children].forEach((l, k) => l.animate(
                 [{ opacity: 0, transform: 'translateY(35%)', filter: 'blur(8px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
                 { duration: 600, delay: delay + k * 35, easing: ease, fill: 'backwards' }));
-            spell(word.textContent.trim());
-            // no letter rise on first load: the hero is whole from the first frame (it is the LCP); the letters rise on every change
+            // the first letters come from the markup and rise in CSS; from here on the script spells and raises them
             const show = async (btn) => {
                 if (busy || btn.getAttribute('aria-pressed') === 'true') return;
                 busy = true;
+                hero.classList.add('is-swapped'); // the CSS entrance is for the first load only
                 const from = thumbs.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
                 const i = thumbs.indexOf(btn);
                 const dir = (i > from ? 1 : -1) * (document.dir === 'rtl' ? -1 : 1);

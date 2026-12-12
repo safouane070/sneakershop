@@ -24,9 +24,11 @@ $flag = fn($store) => $escaper->escapeUrl($block->getViewFileUrl('images/flags/'
 $short = fn($store) => strtoupper($store->getCode());
 ?>
 <details class="ss-lang" data-lang>
-    <summary class="ss-lang__btn" aria-label="<?= $escaper->escapeHtmlAttr(__('Taal kiezen') . ': ' . $current->getName()) ?>">
+    <?php // name = hidden prefix + the visible code ("Taal kiezen: Nederlands, NL"), so voice control can say "click NL" (WCAG 2.5.3) ?>
+    <summary class="ss-lang__btn">
         <img src="<?= $flag($current) ?>" alt="" width="20" height="14">
-        <span aria-hidden="true"><?= $escaper->escapeHtml($short($current)) ?></span>
+        <span class="sr-only"><?= $escaper->escapeHtml(__('Taal kiezen') . ': ' . $current->getName() . ', ') ?></span>
+        <span><?= $escaper->escapeHtml($short($current)) ?></span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </summary>
     <ul class="ss-lang__list">
